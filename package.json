@@ -1,7 +1,7 @@
 {
   "name": "forms.techservice.ng",
   "version": "2.1.0",
-  "description": "TechService Form \u2014 Collect form submissions without a backend. Product of TechService.ng",
+  "description": "TechService Form — Collect form submissions without a backend. Product of TechService.ng",
   "main": "index.js",
   "type": "module",
   "scripts": {
@@ -29,7 +29,7 @@
     "express-rate-limit": "^7.5.0",
     "helmet": "^8.0.0",
     "mysql2": "^3.15.3",
-    "nodemailer": "^6.9.16",
+    "nodemailer": "^10.6.3",
     "ojs-loader": "^1.0.7"
   }
 }
