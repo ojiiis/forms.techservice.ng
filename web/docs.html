@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Documentation &amp; API Reference | TechService Form</title>
+    <meta name="description" content="Learn how to embed TechService Form on your website, use the submission API, and manage forms from the dashboard. Official docs for forms.techservice.ng.">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://forms.techservice.ng/docs">
+    <meta property="og:title" content="Documentation | TechService Form">
+    <meta property="og:description" content="Embed script, API endpoints, and usage guide for TechService Form.">
+    <meta property="og:url" content="https://forms.techservice.ng/docs">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://forms.techservice.ng/assets/images/techservice_social_image.png">
+    <link rel="icon" href="/assets/images/favicon.png" type="image/png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="https://techservice.ng/assets/css/styles.css">
+    <link rel="stylesheet" href="/assets/css/styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        .docs-layout { max-width: 860px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+        .docs-layout h1 { margin-bottom: 0.5rem; }
+        .docs-layout .lead { color: #555; margin-bottom: 2rem; font-size: 1.05rem; }
+        .docs-layout h2 { margin-top: 2.25rem; padding-bottom: 0.35rem; border-bottom: 1px solid #e5e7eb; }
+        .docs-layout h3 { margin-top: 1.5rem; }
+        .docs-layout pre { background: #0f172a; color: #e2e8f0; padding: 1rem 1.15rem; border-radius: 8px; overflow-x: auto; font-size: 0.9rem; line-height: 1.5; }
+        .docs-layout code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+        .docs-layout p code, .docs-layout li code { background: #f1f5f9; padding: 0.1em 0.35em; border-radius: 4px; font-size: 0.92em; }
+        .docs-layout table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.95rem; }
+        .docs-layout th, .docs-layout td { border: 1px solid #e5e7eb; padding: 0.6rem 0.75rem; text-align: left; }
+        .docs-layout th { background: #f8fafc; }
+        .docs-toc { background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 2rem; }
+        .docs-toc ul { margin: 0.5rem 0 0; padding-left: 1.25rem; }
+        .docs-toc a { text-decoration: none; }
+        .docs-toc a:hover { text-decoration: underline; }
+        .callout { background: #eff6ff; border-left: 4px solid #007bff; padding: 0.85rem 1rem; border-radius: 0 8px 8px 0; margin: 1rem 0; }
+    </style>
+</head>
+<body>
+    <header id="site-header">
+        <div class="header-inner">
+            <div class="logo-container">
+                <a href="/" aria-label="TechService Form Home">
+                    <span class="logo-text">TechService<span class="logo-dot"> Form</span></span>
+                </a>
+            </div>
+            <nav id="desktop-nav" class="main-nav" aria-label="Primary">
+                <ul>
+                    <li><a href="/#features">Features</a></li>
+                    <li><a href="/docs">Docs</a></li>
+                    <li><a href="/auth" class="cta-link btn btn-secondary">Login / Dashboard</a></li>
+                </ul>
+            </nav>
+            <button id="mobile-menu-toggle" aria-label="Toggle navigation menu" type="button">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+        <nav id="mobile-nav" class="mobile-menu-hidden" aria-label="Mobile">
+            <ul>
+                <li><a href="/#features">Features</a></li>
+                <li><a href="/docs">Docs</a></li>
+                <li><a href="/auth" class="cta-link btn btn-secondary">Login / Dashboard</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="docs-layout">
+        <h1>Documentation &amp; API Reference</h1>
+        <p class="lead">TechService Form (forms.techservice.ng) lets you collect website form submissions without running your own backend. This guide covers embedding, the public API, and dashboard usage.</p>
+
+        <nav class="docs-toc" aria-label="Table of contents">
+            <strong>On this page</strong>
+            <ul>
+                <li><a href="#quickstart">Quickstart</a></li>
+                <li><a href="#embed-script">Embed script</a></li>
+                <li><a href="#api-submit">POST /api/push_form/:form_id</a></li>
+                <li><a href="#response-shape">Response shape</a></li>
+                <li><a href="#dashboard">Dashboard &amp; auth</a></li>
+                <li><a href="#security">Security notes</a></li>
+            </ul>
+        </nav>
+
+        <section id="quickstart">
+            <h2>Quickstart</h2>
+            <ol>
+                <li><a href="/auth">Create an account</a> and sign in.</li>
+                <li>Open <strong>My Forms</strong> → create a new form. Copy the form ID.</li>
+                <li>Add the embed script and <code>tech-service-form</code> attribute to your HTML (see below).</li>
+                <li>Submit the form — submissions appear under <strong>Submissions</strong> in the dashboard.</li>
+            </ol>
+            <div class="callout">
+                Optional: enable email notifications in <a href="/settings">Settings</a> so you are alerted on each new submission.
+            </div>
+        </section>
+
+        <section id="embed-script">
+            <h2>Embed script</h2>
+            <p>Load the script with your form ID, then mark any form with the <code>tech-service-form</code> attribute. The script intercepts submit, POSTs JSON to our API, shows a message, and optionally redirects.</p>
+            <pre><code>&lt;script src="https://forms.techservice.ng/script/YOUR_FORM_ID"&gt;&lt;/script&gt;
+
+&lt;form tech-service-form&gt;
+  &lt;label&gt;Name&lt;input name="name" required&gt;&lt;/label&gt;
+  &lt;label&gt;Email&lt;input name="email" type="email" required&gt;&lt;/label&gt;
+  &lt;button type="submit"&gt;Send&lt;/button&gt;
+&lt;/form&gt;</code></pre>
+            <p>Replace <code>YOUR_FORM_ID</code> with the ID from the dashboard. Field <code>name</code> attributes become keys in the stored submission.</p>
+            <h3>Success message &amp; redirect</h3>
+            <p>When you create a form you can set a success message and an optional redirect URL. After a successful submit, the script alerts the message and, if a redirect is set, navigates after a short delay.</p>
+        </section>
+
+        <section id="api-submit">
+            <h2>POST /api/push_form/:form_id</h2>
+            <p>Submit programmatically (AJAX, mobile apps, server-to-server) with a JSON body of field name → value pairs.</p>
+            <table>
+                <thead>
+                    <tr><th>Item</th><th>Value</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Method</td><td><code>POST</code></td></tr>
+                    <tr><td>URL</td><td><code>https://forms.techservice.ng/api/push_form/YOUR_FORM_ID</code></td></tr>
+                    <tr><td>Content-Type</td><td><code>application/json</code></td></tr>
+                    <tr><td>Body</td><td>JSON object, e.g. <code>{"name":"Ada","email":"ada@example.com"}</code></td></tr>
+                </tbody>
+            </table>
+            <pre><code>fetch("https://forms.techservice.ng/api/push_form/YOUR_FORM_ID", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ name: "Ada", email: "ada@example.com", message: "Hello" })
+}).then(r => r.json()).then(console.log);</code></pre>
+            <p>Limits: reasonable field counts and value lengths are enforced; excessive traffic is rate-limited.</p>
+        </section>
+
+        <section id="response-shape">
+            <h2>Response shape</h2>
+            <p>Successful responses:</p>
+            <pre><code>{
+  "status": true,
+  "data": {
+    "message": "Form submitted successfully.",
+    "redirect": "https://yoursite.com/thank-you"  // optional
+  }
+}</code></pre>
+            <p>Errors:</p>
+            <pre><code>{
+  "status": false,
+  "data": { "message": "Human-readable error" }
+}</code></pre>
+        </section>
+
+        <section id="dashboard">
+            <h2>Dashboard &amp; auth</h2>
+            <table>
+                <thead>
+                    <tr><th>Path</th><th>Description</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td><code>/auth</code></td><td>Login &amp; register</td></tr>
+                    <tr><td><code>/dashboard</code></td><td>Overview</td></tr>
+                    <tr><td><code>/forms</code></td><td>List your forms</td></tr>
+                    <tr><td><code>/new</code></td><td>Create a form</td></tr>
+                    <tr><td><code>/submissions</code></td><td>All submissions</td></tr>
+                    <tr><td><code>/submissions/:form_id</code></td><td>Submissions for one form</td></tr>
+                    <tr><td><code>/settings</code></td><td>Profile, notifications, password</td></tr>
+                    <tr><td><code>/logout</code></td><td>End session</td></tr>
+                </tbody>
+            </table>
+            <h3>Auth API (browser forms use these)</h3>
+            <ul>
+                <li><code>POST /signin</code> — email + password</li>
+                <li><code>POST /signup</code> — fullname, email, password</li>
+                <li><code>POST /forgot-password</code> — email (always returns a generic success)</li>
+                <li><code>GET /reset-password?token=…</code> — reset form</li>
+                <li><code>POST /reset-password</code> — token + new password</li>
+            </ul>
+        </section>
+
+        <section id="security">
+            <h2>Security notes</h2>
+            <ul>
+                <li>Form IDs are public submit identifiers — treat them like publishable keys, not admin secrets.</li>
+                <li>Sessions use HttpOnly cookies; use HTTPS in production.</li>
+                <li>Rate limits apply to auth, password reset, and public submit endpoints.</li>
+                <li>Do not put secrets in form fields that will be stored or emailed.</li>
+            </ul>
+            <p>Questions? Visit <a href="https://techservice.ng/" rel="noopener">TechService.ng</a> or review our <a href="/privacy-policy">Privacy Policy</a> and <a href="/terms-of-service">Terms of Service</a>.</p>
+        </section>
+    </main>
+
+    <footer id="site-footer" class="footer-section">
+        <div class="footer-bottom">
+            <div class="footer-inner">
+                <p class="copyright">© 2026 TechService Form. A product of <a href="https://techservice.ng/" rel="noopener">TechService.ng</a>.</p>
+                <div class="legal-links">
+                    <a href="/docs">Docs</a>
+                    <span>|</span>
+                    <a href="/privacy-policy">Privacy Policy</a>
+                    <span>|</span>
+                    <a href="/terms-of-service">Terms of Service</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+<script src="/assets/js/main.js"></script>
+</body>
+</html>

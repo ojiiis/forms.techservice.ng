@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /
+Allow: /docs
+Allow: /privacy-policy
+Allow: /terms-of-service
+Disallow: /dashboard
+Disallow: /submissions
+Disallow: /forms
+Disallow: /new
+Disallow: /settings
+Disallow: /auth
+Disallow: /api/
+Disallow: /script/
+
+Sitemap: https://forms.techservice.ng/sitemap.xml

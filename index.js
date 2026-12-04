@@ -895,21 +895,21 @@ async function notifyOwnerOfSubmission(form, submissionData) {
   await sendSubmissionNotification(owner, form, submissionData);
 }
 
-// Optional docs stub
+// Public marketing & legal pages
+app.get("/docs", (_req, res) => {
+  sendHtml(res, ojs.get("web/docs.html"));
+});
 app.get("/docs/api-reference", (_req, res) => {
-  res
-    .type("html")
-    .end(
-      `<!DOCTYPE html><html><head><title>API Docs</title></head><body style="font-family:system-ui;max-width:720px;margin:2rem auto;padding:0 1rem">
-      <h1>FormFlow API</h1>
-      <h2>Embed script</h2>
-      <pre>&lt;script src="${BASE_URL}/script/YOUR_FORM_ID"&gt;&lt;/script&gt;</pre>
-      <p>Add attribute <code>tech-service-form</code> to your form element.</p>
-      <h2>POST /api/push_form/:form_id</h2>
-      <p>JSON body of field name → value pairs. Returns <code>{ status, data: { message, redirect } }</code>.</p>
-      <p><a href="/">← Home</a></p>
-      </body></html>`
-    );
+  res.redirect(301, "/docs");
+});
+app.get("/docs/quickstart", (_req, res) => {
+  res.redirect(301, "/docs");
+});
+app.get("/privacy-policy", (_req, res) => {
+  sendHtml(res, ojs.get("web/privacy-policy.html"));
+});
+app.get("/terms-of-service", (_req, res) => {
+  sendHtml(res, ojs.get("web/terms-of-service.html"));
 });
 
 // ── Errors ─────────────────────────────────────────────────────────
@@ -928,7 +928,7 @@ app.use((_req, res) => {
 
 // ── Start ──────────────────────────────────────────────────────────
 const server = app.listen(PORT, () => {
-  console.log(`FormFlow listening on ${BASE_URL} (port ${PORT})`);
+  console.log(`TechService Form listening on ${BASE_URL} (port ${PORT})`);
   if (!isMailConfigured()) {
     console.log(
       "[mail] SMTP not configured — emails will be logged only. Set SMTP_HOST, SMTP_USER, SMTP_PASS, MAIL_FROM."

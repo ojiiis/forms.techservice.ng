@@ -1,7 +1,7 @@
 {
   "name": "forms.techservice.ng",
   "version": "2.1.0",
-  "description": "FormFlow API - Collect form submissions without a backend",
+  "description": "TechService Form \u2014 Collect form submissions without a backend. Product of TechService.ng",
   "main": "index.js",
   "type": "module",
   "scripts": {

@@ -84,10 +84,10 @@ export function isMailConfigured() {
 /** Password reset email */
 export async function sendPasswordResetEmail(user, token) {
   const resetUrl = `${BASE_URL}/reset-password?token=${encodeURIComponent(token)}`;
-  const subject = "Reset your TechService form password";
+  const subject = "Reset your TechService Form password";
   const text = `Hi ${user.fullname || "there"},
 
-We received a request to reset the password for your TechService form account (${user.email}).
+We received a request to reset the password for your TechService Form account (${user.email}).
 
 Open this link to choose a new password (valid for 1 hour):
 ${resetUrl}
@@ -100,7 +100,7 @@ If you did not request this, you can ignore this email. Your password will stay 
   <div style="font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#222">
     <h2 style="margin:0 0 12px">Reset your password</h2>
     <p>Hi ${escapeMail(user.fullname || "there")},</p>
-    <p>We received a request to reset the password for your TechService form account (<strong>${escapeMail(user.email)}</strong>).</p>
+    <p>We received a request to reset the password for your TechService Form account (<strong>${escapeMail(user.email)}</strong>).</p>
     <p style="margin:24px 0">
       <a href="${resetUrl}" style="background:#007bff;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;display:inline-block;font-weight:600">
         Choose a new password
@@ -164,7 +164,7 @@ export async function sendWelcomeEmail(user) {
   const subject = "Welcome to TechService.ng";
   const text = `Hi ${user.fullname || "there"},
 
-Your TechService form account is ready. Create a form endpoint and start collecting submissions without building a backend.
+Your TechService Form account is ready. Create a form endpoint and start collecting submissions without building a backend.
 
 Dashboard: ${BASE_URL}/dashboard
 

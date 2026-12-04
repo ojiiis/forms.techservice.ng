@@ -1,28 +1,19 @@
-# FormFlow API (`forms.techservice.ng`)
+# TechService Form (`forms.techservice.ng`)
 
 Collect website form submissions without building your own backend.
 
-## What changed in v2.1
+**Product of [TechService.ng](https://techservice.ng/)** — not a standalone “FormFlow” brand.
 
-### Email services (Nodemailer)
-- **Forgot password** — request reset link by email, set a new password via `/reset-password`.
-- **Submission notifications** — optional email when a form receives data (toggle in Settings).
-- **Welcome email** on signup (when SMTP is configured).
-- SMTP is optional in development: without `SMTP_HOST`, messages are logged and skipped.
+## What this service does
 
-### Profile / Settings
-- New **Settings** page (`/settings`): update full name, toggle email notifications, change password.
-- Users table fields: `email_notifications`, `reset_token`, `reset_token_expires`.
-
-### Critical fixes from v2.0
-- Removed global `user_id` race condition — auth uses per-request `req.user`.
-- Password hashing with bcrypt; one-time upgrade path for legacy plaintext passwords on login.
-- Secure session cookies: `HttpOnly`, `SameSite=Lax`, `Secure` in production.
-- Auth middleware on all dashboard routes.
-- Rate limiting on auth, forgot-password, and public submit endpoints.
-- Helmet, structured JSON errors, graceful shutdown.
+- Create form endpoints from a dashboard
+- Embed a small script (`tech-service-form`) or POST JSON to `/api/push_form/:form_id`
+- Store submissions and review them in the UI
+- Optional email notifications on new submissions
+- Forgot-password flow and profile settings
 
 ## Requirements
+
 - Node.js **20+**
 - MySQL 8+ or MariaDB 10.5+
 
@@ -41,12 +32,13 @@ npm start
 ```
 
 ### SMTP notes
+
 | Variable | Example |
 |----------|---------|
 | `SMTP_HOST` | `smtp.gmail.com` / `smtp.mailgun.org` / your provider |
 | `SMTP_PORT` | `587` (STARTTLS) or `465` (`SMTP_SECURE=true`) |
 | `SMTP_USER` / `SMTP_PASS` | Provider credentials |
-| `MAIL_FROM` | `FormFlow <noreply@yourdomain.com>` |
+| `MAIL_FROM` | `TechService Form <noreply@forms.techservice.ng>` |
 
 `GET /health` includes `"mail": true|false` so you can confirm SMTP is loaded.
 
@@ -65,6 +57,19 @@ npm start
 ```
 
 Or POST JSON directly to `/api/push_form/FORM_ID`.
+
+Full guide: https://forms.techservice.ng/docs
+
+## Public pages
+
+| Path | Description |
+|------|-------------|
+| `/` | Marketing home (SEO) |
+| `/docs` | Documentation & API reference |
+| `/privacy-policy` | Privacy Policy |
+| `/terms-of-service` | Terms of Service |
+| `/auth` | Login / register |
+| `/dashboard` | App overview (auth required) |
 
 ## Auth endpoints
 
@@ -89,10 +94,12 @@ Or POST JSON directly to `/api/push_form/FORM_ID`.
 Errors: `{ "status": false, "data": { "message": "..." } }`
 
 ## Security notes
+
 - Never expose `public_key` as a secret for write access; form ids are the public submit identifiers.
 - Put TLS termination in front of Node (nginx, Caddy, Cloudflare).
 - Set `COOKIE_SECURE=true` and `NODE_ENV=production` in production.
 - Reset tokens expire after 1 hour and are single-use.
 
 ## License
+
 ISC
