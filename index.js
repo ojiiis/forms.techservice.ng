@@ -227,7 +227,7 @@ app.get("/script", async (req, res) => {
         var data = Object.fromEntries(new FormData(v));
         let tsfattr = v.getAttribute("tsf");
         try {
-          var run = await fetch(${JSON.stringify(endpoint)+tsfattr}, {
+          var run = await fetch(${JSON.stringify(endpoint)}+tsfattr, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(data)
