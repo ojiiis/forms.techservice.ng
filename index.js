@@ -219,7 +219,7 @@ app.get("/script", async (req, res) => {
   const script = `
 (function(){
   function bind(){
-    document.querySelectorAll("form[tech-service-form]").forEach(function(v){
+    document.querySelectorAll("form[tsf]").forEach(function(v){
       if(v.__tsBound) return;
       v.__tsBound = true;
       v.addEventListener("submit", async function(e){
