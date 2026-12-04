@@ -181,6 +181,68 @@ function sanitizeSubmissionBody(body) {
   return clean;
 }
 
+
+function sanitizeFields(raw) {
+  if (!Array.isArray(raw)) return [];
+  const allowed = new Set([
+    "text",
+    "email",
+    "tel",
+    "number",
+    "url",
+    "textarea",
+    "select",
+    "radio",
+    "checkbox",
+    "hidden",
+  ]);
+  const out = [];
+  const used = new Set();
+  for (const f of raw.slice(0, 40)) {
+    if (!f || typeof f !== "object") continue;
+    const type = String(f.type || "text")
+      .toLowerCase()
+      .trim();
+    if (!allowed.has(type)) continue;
+    let name = String(f.name || "")
+      .trim()
+      .replace(/[^a-zA-Z0-9_]/g, "_")
+      .slice(0, 60);
+    if (!name) continue;
+    if (used.has(name)) name = `${name}_${out.length + 1}`;
+    used.add(name);
+    const label = String(f.label || name).trim().slice(0, 120);
+    const placeholder = String(f.placeholder || "").trim().slice(0, 120);
+    const required = Boolean(f.required);
+    let options = [];
+    if (type === "select" || type === "radio") {
+      const src = Array.isArray(f.options)
+        ? f.options
+        : String(f.options || "").split(/\n|,/);
+      options = src
+        .map((o) => String(o).trim())
+        .filter(Boolean)
+        .slice(0, 40);
+    }
+    out.push({ type, name, label, placeholder, required, options });
+  }
+  return out;
+}
+
+function parseFormFields(row) {
+  if (!row) return [];
+  if (Array.isArray(row.fields)) return row.fields;
+  if (typeof row.fields === "string" && row.fields.trim()) {
+    try {
+      const parsed = JSON.parse(row.fields);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
 // ── Public routes ──────────────────────────────────────────────────
 app.get("/health", async (_req, res) => {
   try {
@@ -213,60 +275,185 @@ app.get("/logout", (req, res) => {
   res.redirect("/");
 });
 
-// Embed script for third-party sites
-app.get("/script", async (req, res) => {
+// Embed script: (1) form[tsf] intercept  (2) [tsf-embed] full form render
+app.get("/script", async (_req, res) => {
   const endpoint = `${BASE_URL}/api/push_form/`;
+  const schemaBase = `${BASE_URL}/api/form/`;
   const script = `
 (function(){
-  function bind(){
+  var ENDPOINT = ${JSON.stringify(endpoint)};
+  var SCHEMA = ${JSON.stringify(schemaBase)};
+
+  function submitForm(formId, data, formEl, msgEl){
+    return fetch(ENDPOINT + formId, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data)
+    }).then(function(r){ return r.json(); }).then(function(run){
+      if(run && run.status){
+        var m = (run.data && run.data.message) || "Submitted";
+        if(msgEl){ msgEl.className = "tsf-msg ok"; msgEl.textContent = m; }
+        else alert(m);
+        if(run.data && run.data.redirect){
+          setTimeout(function(){ window.location = run.data.redirect; }, 1200);
+        }
+        if(formEl) formEl.reset();
+      } else {
+        var err = (run && run.data && run.data.message) || "Submission failed";
+        if(msgEl){ msgEl.className = "tsf-msg err"; msgEl.textContent = err; }
+        else alert(err);
+      }
+    }).catch(function(err){
+      console.error(err);
+      if(msgEl){ msgEl.className = "tsf-msg err"; msgEl.textContent = "Network error. Please try again."; }
+      else alert("Network error. Please try again.");
+    });
+  }
+
+  function bindNativeForms(){
     document.querySelectorAll("form[tsf]").forEach(function(v){
       if(v.__tsBound) return;
       v.__tsBound = true;
-      v.addEventListener("submit", async function(e){
+      v.addEventListener("submit", function(e){
         e.preventDefault();
         var data = Object.fromEntries(new FormData(v));
-        let tsfattr = v.getAttribute("tsf");
-        try {
-          var run = await fetch(${JSON.stringify(endpoint)}+tsfattr, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(data)
-          }).then(function(r){ return r.json(); });
-          if(run && run.status){
-            alert((run.data && run.data.message) || "Submitted");
-            if(run.data && run.data.redirect){
-              setTimeout(function(){ window.location = run.data.redirect; }, 1500);
-            }
-            v.reset();
-          } else {
-            alert((run && run.data && run.data.message) || "Submission failed");
-          }
-        } catch(err){
-          console.error(err);
-          alert("Network error. Please try again.");
-        }
+        var id = v.getAttribute("tsf");
+        if(!id) return;
+        submitForm(id, data, v, null);
       });
     });
   }
-  if(document.readyState === "loading"){
-    document.addEventListener("DOMContentLoaded", bind);
-  } else {
-    bind();
+
+  function el(tag, attrs, children){
+    var n = document.createElement(tag);
+    if(attrs){
+      Object.keys(attrs).forEach(function(k){
+        if(k === "text") n.textContent = attrs[k];
+        else if(k === "html") n.innerHTML = attrs[k];
+        else if(attrs[k] != null && attrs[k] !== false) n.setAttribute(k, attrs[k] === true ? "" : attrs[k]);
+      });
+    }
+    (children || []).forEach(function(c){ if(c) n.appendChild(c); });
+    return n;
   }
+
+  function renderField(f){
+    var wrap = el("div", { "class": "tsf-field" });
+    if(f.type !== "checkbox" && f.type !== "hidden"){
+      var lab = el("label", { text: f.label || f.name });
+      if(f.required) lab.appendChild(el("span", { "class": "req", text: " *" }));
+      wrap.appendChild(lab);
+    }
+    if(f.type === "textarea"){
+      wrap.appendChild(el("textarea", { name: f.name, placeholder: f.placeholder || "", required: !!f.required }));
+    } else if(f.type === "select"){
+      var sel = el("select", { name: f.name, required: !!f.required });
+      sel.appendChild(el("option", { value: "", text: "Select…" }));
+      (f.options || []).forEach(function(o){ sel.appendChild(el("option", { value: o, text: o })); });
+      wrap.appendChild(sel);
+    } else if(f.type === "radio"){
+      (f.options || []).forEach(function(o, i){
+        var id = f.name + "_" + i;
+        var row = el("label", { "class": "tsf-radio" });
+        row.appendChild(el("input", { type: "radio", name: f.name, value: o, id: id, required: !!f.required && i===0 }));
+        row.appendChild(document.createTextNode(" " + o));
+        wrap.appendChild(row);
+      });
+    } else if(f.type === "checkbox"){
+      var row = el("label", { "class": "tsf-check" });
+      row.appendChild(el("input", { type: "checkbox", name: f.name, value: "yes", required: !!f.required }));
+      row.appendChild(document.createTextNode(" " + (f.label || f.name)));
+      wrap.appendChild(row);
+    } else {
+      wrap.appendChild(el("input", {
+        type: f.type || "text",
+        name: f.name,
+        placeholder: f.placeholder || "",
+        required: !!f.required
+      }));
+    }
+    return wrap;
+  }
+
+  function ensureStyles(){
+    if(document.getElementById("tsf-embed-css")) return;
+    var css = document.createElement("style");
+    css.id = "tsf-embed-css";
+    css.textContent = ".tsf-embed-root{font-family:system-ui,Inter,sans-serif;max-width:100%}.tsf-embed-root .tsf-field{margin:0 0 12px}.tsf-embed-root label{display:block;font-weight:600;font-size:14px;margin:0 0 4px}.tsf-embed-root .req{color:#dc2626}.tsf-embed-root input,.tsf-embed-root textarea,.tsf-embed-root select{width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font:inherit;box-sizing:border-box}.tsf-embed-root textarea{min-height:100px}.tsf-embed-root .tsf-radio,.tsf-embed-root .tsf-check{display:flex;gap:8px;align-items:flex-start;font-weight:400;margin:4px 0}.tsf-embed-root .tsf-radio input,.tsf-embed-root .tsf-check input{width:auto;margin-top:3px}.tsf-embed-root .tsf-submit{width:100%;padding:12px;border:0;border-radius:8px;background:#007bff;color:#fff;font-weight:600;cursor:pointer;font-size:15px}.tsf-embed-root .tsf-submit:hover{background:#0056b3}.tsf-embed-root .tsf-submit:disabled{opacity:.6;cursor:not-allowed}.tsf-embed-root .tsf-msg{margin-top:10px;font-size:13px;text-align:center;min-height:1.2em}.tsf-embed-root .tsf-msg.ok{color:#059669}.tsf-embed-root .tsf-msg.err{color:#dc2626}.tsf-embed-root .tsf-title{font-size:18px;font-weight:700;margin:0 0 12px}";
+    document.head.appendChild(css);
+  }
+
+  function mountEmbed(node){
+    if(node.__tsMounted) return;
+    var formId = node.getAttribute("tsf-embed") || node.getAttribute("data-tsf");
+    if(!formId) return;
+    node.__tsMounted = true;
+    ensureStyles();
+    node.classList.add("tsf-embed-root");
+    node.textContent = "Loading form…";
+    fetch(SCHEMA + encodeURIComponent(formId), { credentials: "omit" })
+      .then(function(r){ return r.json(); })
+      .then(function(payload){
+        if(!payload || !payload.status || !payload.data){
+          node.textContent = (payload && payload.data && payload.data.message) || "Form not available";
+          return;
+        }
+        var d = payload.data;
+        node.innerHTML = "";
+        if(d.form_label) node.appendChild(el("div", { "class": "tsf-title", text: d.form_label }));
+        var form = el("form", { novalidate: true });
+        (d.fields || []).forEach(function(f){ form.appendChild(renderField(f)); });
+        var btn = el("button", { type: "submit", "class": "tsf-submit", text: d.submit_label || "Submit" });
+        form.appendChild(btn);
+        var msg = el("div", { "class": "tsf-msg" });
+        form.appendChild(msg);
+        form.addEventListener("submit", function(e){
+          e.preventDefault();
+          btn.disabled = true;
+          msg.textContent = "";
+          var data = {};
+          var fd = new FormData(form);
+          fd.forEach(function(val, key){
+            if(data[key] != null){
+              if(!Array.isArray(data[key])) data[key] = [data[key]];
+              data[key].push(val);
+            } else data[key] = val;
+          });
+          // unchecked checkboxes omitted by FormData — fine
+          submitForm(formId, data, form, msg).finally(function(){ btn.disabled = false; });
+        });
+        node.appendChild(form);
+      })
+      .catch(function(err){
+        console.error(err);
+        node.textContent = "Could not load form.";
+      });
+  }
+
+  function bindEmbeds(){
+    document.querySelectorAll("[tsf-embed], [data-tsf]").forEach(mountEmbed);
+  }
+
+  function boot(){
+    bindNativeForms();
+    bindEmbeds();
+  }
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
 })();
 `.trim();
 
-  // Must be embeddable from any site — override any restrictive defaults.
   res
     .type("application/javascript")
     .set({
-      "Cache-Control": "public, max-age=300",
+      "Cache-Control": "public, max-age=120",
       "Access-Control-Allow-Origin": "*",
       "Cross-Origin-Resource-Policy": "cross-origin",
       "X-Content-Type-Options": "nosniff",
     })
     .end(script);
 });
+
 
 // ── Auth API ───────────────────────────────────────────────────────
 app.post("/signin", authLimiter, async (req, res, next) => {
@@ -642,6 +829,8 @@ app.get("/forms", requireAuth, async (req, res, next) => {
         status: f.status,
         total_received: countRows[0]?.c ?? 0,
         last_received: formatDate(f.last_active),
+        share_url: escapeHtml(`${BASE_URL}/f/${f.form_id}`),
+        script_url: escapeHtml(`${BASE_URL}/script`),
       });
     }
 
@@ -679,6 +868,7 @@ app.post("/new", requireAuth, async (req, res, next) => {
         "Your form has been submitted successfully."
     ).trim();
     let redirectUrl = String(req.body?.redirectUrl || "").trim();
+    const fields = sanitizeFields(req.body?.fields);
 
     if (!formName || formName.length > MAX_FORM_LABEL) {
       return fail(res, "Form label is required (max 100 characters)");
@@ -693,28 +883,56 @@ app.post("/new", requireAuth, async (req, res, next) => {
 
     const formId = randomId(10);
     const now = Math.floor(Date.now() / 1000);
+    const fieldsJson = fields.length ? JSON.stringify(fields) : null;
 
-    await query(
-      `INSERT INTO forms
-        (owner_id, form_id, form_label, last_active, redirect_url, success_message, date, status)
-       VALUES (?,?,?,?,?,?,?,?)`,
-      [
-        req.user.public_key,
-        formId,
-        formName,
-        String(now),
-        redirectUrl,
-        responseMessage || "Your form has been submitted successfully.",
-        String(now),
-        "active",
-      ]
-    );
+    try {
+      await query(
+        `INSERT INTO forms
+          (owner_id, form_id, form_label, last_active, redirect_url, success_message, fields, date, status)
+         VALUES (?,?,?,?,?,?,?,?,?)`,
+        [
+          req.user.public_key,
+          formId,
+          formName,
+          String(now),
+          redirectUrl,
+          responseMessage || "Your form has been submitted successfully.",
+          fieldsJson,
+          String(now),
+          "active",
+        ]
+      );
+    } catch (e) {
+      // Fallback if migrate_fields.sql not applied yet
+      if (String(e.message || e).includes("fields") || e.code === "ER_BAD_FIELD_ERROR") {
+        await query(
+          `INSERT INTO forms
+            (owner_id, form_id, form_label, last_active, redirect_url, success_message, date, status)
+           VALUES (?,?,?,?,?,?,?,?)`,
+          [
+            req.user.public_key,
+            formId,
+            formName,
+            String(now),
+            redirectUrl,
+            responseMessage || "Your form has been submitted successfully.",
+            String(now),
+            "active",
+          ]
+        );
+      } else {
+        throw e;
+      }
+    }
 
     ok(res, {
       message: "Form created",
       form_id: formId,
       redirect: "/forms",
       script_url: `${BASE_URL}/script`,
+      share_url: `${BASE_URL}/f/${formId}`,
+      embed: `<div tsf-embed="${formId}"></div>\n<script src="${BASE_URL}/script"></script>`,
+      fields_count: fields.length,
     });
   } catch (err) {
     next(err);
@@ -918,6 +1136,98 @@ async function notifyOwnerOfSubmission(form, submissionData) {
   if (!Number(owner.email_notifications)) return;
   await sendSubmissionNotification(owner, form, submissionData);
 }
+
+
+// Public form schema for embed renderer
+app.get("/api/form/:form_id", async (req, res, next) => {
+  try {
+    const formId = String(req.params.form_id || "").replace(/[^a-zA-Z0-9]/g, "");
+    if (!formId) return fail(res, "Invalid form id");
+    const rows = await query(
+      "SELECT form_id, form_label, success_message, redirect_url, status, fields FROM forms WHERE form_id = ? LIMIT 1",
+      [formId]
+    );
+    if (!rows.length || rows[0].status !== "active") {
+      return fail(res, "Form not found or inactive", 404);
+    }
+    const form = rows[0];
+    const fields = parseFormFields(form);
+    res.set({
+      "Access-Control-Allow-Origin": "*",
+      "Cross-Origin-Resource-Policy": "cross-origin",
+      "Cache-Control": "public, max-age=60",
+    });
+    ok(res, {
+      form_id: form.form_id,
+      form_label: form.form_label,
+      success_message: form.success_message,
+      redirect_url: form.redirect_url || null,
+      fields,
+      submit_label: "Submit",
+    });
+  } catch (err) {
+    // Column may not exist yet
+    if (err && (err.code === "ER_BAD_FIELD_ERROR" || String(err.message).includes("fields"))) {
+      try {
+        const formId = String(req.params.form_id || "").replace(/[^a-zA-Z0-9]/g, "");
+        const rows = await query(
+          "SELECT form_id, form_label, success_message, redirect_url, status FROM forms WHERE form_id = ? LIMIT 1",
+          [formId]
+        );
+        if (!rows.length || rows[0].status !== "active") {
+          return fail(res, "Form not found or inactive", 404);
+        }
+        res.set({
+          "Access-Control-Allow-Origin": "*",
+          "Cross-Origin-Resource-Policy": "cross-origin",
+        });
+        return ok(res, {
+          form_id: rows[0].form_id,
+          form_label: rows[0].form_label,
+          success_message: rows[0].success_message,
+          redirect_url: rows[0].redirect_url || null,
+          fields: [],
+          submit_label: "Submit",
+        });
+      } catch (e2) {
+        return next(e2);
+      }
+    }
+    next(err);
+  }
+});
+
+// Hosted shareable form page
+app.get("/f/:form_id", async (req, res, next) => {
+  try {
+    const formId = String(req.params.form_id || "").replace(/[^a-zA-Z0-9]/g, "");
+    if (!formId) return res.status(404).type("text").end("Not found");
+    let rows;
+    try {
+      rows = await query(
+        "SELECT form_id, form_label, status FROM forms WHERE form_id = ? LIMIT 1",
+        [formId]
+      );
+    } catch (e) {
+      rows = await query(
+        "SELECT form_id, form_label, status FROM forms WHERE form_id = ? LIMIT 1",
+        [formId]
+      );
+    }
+    if (!rows.length || rows[0].status !== "active") {
+      return res.status(404).type("html").end(
+        "<!DOCTYPE html><html><body style='font-family:system-ui;padding:2rem'><h1>Form not found</h1><p>This form is inactive or does not exist.</p></body></html>"
+      );
+    }
+    const html = ojs.get("web/form-public.html", {
+      form_id: escapeHtml(rows[0].form_id),
+      form_label: escapeHtml(rows[0].form_label || "Form"),
+    });
+    sendHtml(res, html);
+  } catch (err) {
+    next(err);
+  }
+});
 
 // Public marketing & legal pages
 app.get("/docs", (_req, res) => {

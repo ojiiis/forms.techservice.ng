@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS `forms` (
   `last_active` varchar(32) NOT NULL DEFAULT '0',
   `redirect_url` text DEFAULT NULL,
   `success_message` varchar(200) DEFAULT 'Your form has been submitted successfully.',
+  `fields` longtext DEFAULT NULL,
   `date` varchar(32) NOT NULL,
   `status` enum('active','inactive') NOT NULL DEFAULT 'active',
   PRIMARY KEY (`id`),

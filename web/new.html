@@ -3,145 +3,315 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard | TechService Form - Submission Management</title>
+    <title>Form Builder | TechService Form</title>
     <meta name="robots" content="noindex, nofollow">
-    
-    <link rel="icon" href="/assets/images/favicon.png"> 
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="..." crossorigin="anonymous" referrerpolicy="no-referrer" />
-    <link rel="stylesheet" href="https://techservice.ng/assets/css/styles.css"> 
-    <link rel="stylesheet" href="/assets/css/styles.css"> 
+    <link rel="icon" href="/assets/images/favicon.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="https://techservice.ng/assets/css/styles.css">
+    <link rel="stylesheet" href="/assets/css/styles.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        .builder-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; align-items: start; }
+        @media (max-width: 960px) { .builder-layout { grid-template-columns: 1fr; } }
+        .builder-card { background: #fff; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.06); padding: 1.25rem; }
+        .builder-card h2 { font-size: 1.1rem; margin-bottom: .75rem; }
+        .field-row { border: 1px solid #e5e7eb; border-radius: 8px; padding: .85rem; margin-bottom: .75rem; background: #fafbfc; }
+        .field-row-top { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin-bottom: .5rem; }
+        .field-row input[type="text"], .field-row select {
+            padding: .45rem .55rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: .9rem;
+        }
+        .field-row .grow { flex: 1; min-width: 120px; }
+        .field-row .opts { width: 100%; margin-top: .35rem; font-size: .85rem; }
+        .field-row .opts textarea { width: 100%; min-height: 52px; padding: .4rem; border-radius: 6px; border: 1px solid #d1d5db; font: inherit; }
+        .field-actions { display: flex; gap: .35rem; margin-left: auto; }
+        .field-actions button { border: none; background: #eee; border-radius: 6px; padding: .35rem .5rem; cursor: pointer; }
+        .field-actions button.danger { background: #fee2e2; color: #b91c1c; }
+        .chk { display: flex; align-items: center; gap: .35rem; font-size: .85rem; white-space: nowrap; }
+        .add-field-bar { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1rem; }
+        .add-field-bar button { font-size: .8rem; padding: .4rem .65rem; border-radius: 6px; border: 1px dashed #93c5fd; background: #eff6ff; color: #1d4ed8; cursor: pointer; }
+        .preview-box { border: 1px solid #e5e7eb; border-radius: 8px; padding: 1rem; background: #f8fafc; }
+        .preview-box .tsf-field { margin-bottom: .85rem; }
+        .preview-box label { display: block; font-weight: 600; font-size: .88rem; margin-bottom: .3rem; }
+        .preview-box input, .preview-box textarea, .preview-box select { width: 100%; padding: .55rem; border: 1px solid #d1d5db; border-radius: 6px; }
+        .preview-box .req { color: #dc2626; }
+        .mode-note { font-size: .85rem; color: #64748b; margin-bottom: 1rem; line-height: 1.45; }
+        .submit-bar { margin-top: 1rem; display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; }
+        #builderMsg { font-size: .9rem; min-height: 1.2em; }
+        #builderMsg.ok { color: #059669; }
+        #builderMsg.err { color: #dc2626; }
+    </style>
 </head>
 <body>
+ include("web/header.html")
 
-    <header id="site-header">
-        <div class="header-inner">
-            <div class="logo-container">
-                <a href="/dashboard" aria-label="TechService Form Dashboard Home">
-                    <span class="logo-text">TechService<span class="logo-dot"> Form</span></span>
-                </a>
-            </div>
-
-            <nav id="desktop-nav" class="main-nav">
-                <ul>
-                    <li><a href="/docs"><i class="fas fa-book"></i> Docs</a></li>
-                    <li class="user-dropdown">
-                        <a href="/settings">Welcome, <b><var>user</var></b></a>
-                    </li>
-                    <li><a href="/logout" class="btn btn-primary btn-sm">Logout</a></li>
-                </ul>
-            </nav>
-            <button id="mobile-menu-toggle" aria-label="Toggle navigation menu">
-                <i class="fas fa-bars"></i>
-            </button>
-        </div>
-    </header>
-
-    <main id="main-content">
-     <div class="dashboard-wrapper">
-    
+<main id="main-content">
+ <div class="dashboard-wrapper">
     <nav id="app-navbar">
         <ul>
             <li><a href="/dashboard"><i class="fas fa-home"></i> Overview</a></li>
             <li><a href="/submissions"><i class="fas fa-list-alt"></i> Submissions</a></li>
-            <li><a href="/forms"><i class="fas fa-file-code"></i> My Forms</a></li>
+            <li class="active"><a href="/forms"><i class="fas fa-file-code"></i> My Forms</a></li>
             <li><a href="/settings"><i class="fas fa-cogs"></i> Settings</a></li>
         </ul>
     </nav>
 
     <section id="create-new-form-page">
         <header class="form-creation-header">
-            <h1>Create a New Form Endpoint</h1>
-            <p class="subtitle-text">Define the purpose of your new form to receive your unique submission URL.</p>
+            <h1>Form Builder</h1>
+            <p class="subtitle-text">Build a form visually, then share a link or embed it — no custom HTML required. You can still use your own HTML with <code>tsf</code> if you prefer.</p>
         </header>
 
-        <div class="creation-grid">
-            
-            <div class="setup-card card">
-                <h2>1. Form Details</h2>
-                <form method="POST" action="new" id="new-form-setup">
-                    
-                    <div class="form-group full-width">
-                        <label for="formName">Form Label (e.g., Contact Us, Quote Request)</label>
-                        <input type="text" id="formName" name="formName" placeholder="A descriptive name for your form" required>
-                    </div>
+        <div class="builder-layout">
+            <div class="builder-card">
+                <h2>1. Settings &amp; fields</h2>
+                <p class="mode-note">Add fields below. After create you’ll get a <strong>share link</strong> (<code>/f/…</code>) and an <strong>embed snippet</strong> that renders the full form.</p>
 
-                  
-                    <div class="form-group full-width">
-                        <label for="responseMessage">Response Message (Optional)</label>
-                        <input type="text" id="responseMessage" name="responseMessage" placeholder="Form submited successfully.">
-                        <small class="hint-text">A message that is showned to users on success submition</small>
-                    </div>
-                    
-                    <div class="form-group full-width">
-                        <label for="redirectUrl">Success Redirect URL (Optional)</label>
-                        <input type="url" id="redirectUrl" name="redirectUrl" placeholder="https://yourdomain.com/thank-you">
-                        <small class="hint-text">If left blank, a default success message will be shown.</small>
-                    </div>
-                    
-                    <button type="submit" class="btn btn-primary create-endpoint-btn">
-                        <i class="fas fa-magic"></i> Generate Endpoint
-                    </button>
-                </form>
+                <div class="form-group full-width" style="margin-bottom:.75rem">
+                    <label for="formName"><strong>Form title / label</strong></label>
+                    <input type="text" id="formName" class="grow" style="width:100%;padding:.55rem;border:1px solid #d1d5db;border-radius:6px" placeholder="Contact us" required maxlength="100">
+                </div>
+                <div class="form-group full-width" style="margin-bottom:.75rem">
+                    <label for="responseMessage">Success message</label>
+                    <input type="text" id="responseMessage" style="width:100%;padding:.55rem;border:1px solid #d1d5db;border-radius:6px" placeholder="Thanks! We’ll be in touch." maxlength="200">
+                </div>
+                <div class="form-group full-width" style="margin-bottom:1rem">
+                    <label for="redirectUrl">Redirect URL (optional)</label>
+                    <input type="url" id="redirectUrl" style="width:100%;padding:.55rem;border:1px solid #d1d5db;border-radius:6px" placeholder="https://yoursite.com/thank-you">
+                </div>
+
+                <div class="add-field-bar" id="addFieldBar">
+                    <button type="button" data-type="text">+ Text</button>
+                    <button type="button" data-type="email">+ Email</button>
+                    <button type="button" data-type="tel">+ Phone</button>
+                    <button type="button" data-type="number">+ Number</button>
+                    <button type="button" data-type="url">+ URL</button>
+                    <button type="button" data-type="textarea">+ Long text</button>
+                    <button type="button" data-type="select">+ Dropdown</button>
+                    <button type="button" data-type="radio">+ Radio</button>
+                    <button type="button" data-type="checkbox">+ Checkbox</button>
+                </div>
+
+                <div id="fieldsList"></div>
+
+                <div class="submit-bar">
+                    <button type="button" class="btn btn-primary" id="createBtn"><i class="fas fa-magic"></i> Create form</button>
+                    <span id="builderMsg"></span>
+                </div>
             </div>
-            
-            <div class="instructions-card card">
-                <h2>2. Implementation Instructions</h2>
-                <p>Once your form is created, update your existing HTML form tag to use the unique URL provided.</p>
-                
-                <div class="code-example">
-                    <p><strong>Shared embed script (same for every form):</strong></p>
-                    <code class="endpoint-code">https://forms.techservice.ng/script</code>
-                </div>
-                
-                <div class="code-example">
-                    <p><strong>Your HTML should look like this:</strong></p>
-                    <pre><code>&lt;script src="https://forms.techservice.ng/script"&gt;&lt;/script&gt;
 
-&lt;form tsf="YOUR_FORM_ID"&gt;
-    &lt;!-- Your form fields here --&gt;
-    &lt;input name="name" required&gt;
-    &lt;input name="email" type="email" required&gt;
-    &lt;button type="submit"&gt;Submit&lt;/button&gt;
-&lt;/form&gt;</code></pre>
-                    <p class="hint-text">Replace <code>YOUR_FORM_ID</code> with the form ID shown after you create the form (e.g. <code>dj84Xsud0</code>). You can put multiple forms on one page; each needs its own <code>tsf</code> value.</p>
+            <div class="builder-card">
+                <h2>2. Live preview</h2>
+                <div class="preview-box" id="previewBox">
+                    <p style="color:#94a3b8;font-size:.9rem">Add fields to see a preview.</p>
                 </div>
-                
-                <p class="docs-link-promo">
-                    Need help? Read the full <a href="/docs" target="_blank">Integration Guide <i class="fas fa-external-link-alt"></i></a>
-                </p>
+                <div style="margin-top:1rem">
+                    <h2>3. After create</h2>
+                    <p class="mode-note">You’ll use either:</p>
+                    <ul style="font-size:.9rem;line-height:1.55;padding-left:1.1rem;color:#475569">
+                        <li><strong>Share link:</strong> <code>https://forms.techservice.ng/f/FORM_ID</code> — send to anyone</li>
+                        <li><strong>Inline embed:</strong> <code>&lt;div tsf-embed="FORM_ID"&gt;&lt;/div&gt;</code> + script</li>
+                        <li><strong>Your own HTML:</strong> <code>&lt;form tsf="FORM_ID"&gt;…&lt;/form&gt;</code> + script</li>
+                    </ul>
+                </div>
             </div>
         </div>
     </section>
+ </div>
+</main>
 
-</div>
-    </main>
-    
-    <footer id="site-footer" class="footer-section">
-        </footer>
-    <script>
-             const newForm = document.getElementById('new-form-setup');
-    newForm.onsubmit = async(e) => {
-        e.preventDefault();
-        let datad = Object.fromEntries(new FormData(newForm));
-        await fetch('/new',{
-            method:'POST',
-            headers:{'Content-Type':'application/json'},
-            body:JSON.stringify(datad)
-        }).then(res=>res.json()).then(data=>{
-            if(data.status){
-                alert('Form creation successful! Redirecting to dashboard...');
-                window.location.href = '/forms';
-            }else{
-                alert('Form creation failed: ' + ((data.data && data.data.message) || data.message || 'Unknown error'));
-            }
-        }).catch(err=>{
-            alert('An error occurred: ' + err.message);
+<script>
+(function(){
+  const fieldsList = document.getElementById('fieldsList');
+  const previewBox = document.getElementById('previewBox');
+  const msg = document.getElementById('builderMsg');
+  let fields = [
+    { type: 'text', name: 'name', label: 'Full name', placeholder: '', required: true, options: [] },
+    { type: 'email', name: 'email', label: 'Email', placeholder: '', required: true, options: [] },
+    { type: 'textarea', name: 'message', label: 'Message', placeholder: '', required: false, options: [] }
+  ];
+
+  function slugify(s) {
+    return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40) || 'field';
+  }
+
+  function renderList() {
+    fieldsList.innerHTML = '';
+    fields.forEach((f, i) => {
+      const row = document.createElement('div');
+      row.className = 'field-row';
+      const needsOpts = f.type === 'select' || f.type === 'radio';
+      row.innerHTML = `
+        <div class="field-row-top">
+          <select data-k="type" data-i="${i}">
+            ${['text','email','tel','number','url','textarea','select','radio','checkbox'].map(t =>
+              `<option value="${t}" ${f.type===t?'selected':''}>${t}</option>`).join('')}
+          </select>
+          <input class="grow" data-k="label" data-i="${i}" value="${esc(f.label)}" placeholder="Label">
+          <input class="grow" data-k="name" data-i="${i}" value="${esc(f.name)}" placeholder="name">
+          <label class="chk"><input type="checkbox" data-k="required" data-i="${i}" ${f.required?'checked':''}> Required</label>
+          <div class="field-actions">
+            <button type="button" data-move="-1" data-i="${i}" title="Up">↑</button>
+            <button type="button" data-move="1" data-i="${i}" title="Down">↓</button>
+            <button type="button" class="danger" data-del="${i}" title="Remove">×</button>
+          </div>
+        </div>
+        <input style="width:100%;padding:.4rem;border:1px solid #d1d5db;border-radius:6px;font-size:.85rem;margin-bottom:${needsOpts?'.35rem':'0'}"
+          data-k="placeholder" data-i="${i}" value="${esc(f.placeholder||'')}" placeholder="Placeholder (optional)">
+        ${needsOpts ? `<div class="opts"><textarea data-k="options" data-i="${i}" placeholder="One option per line">${esc((f.options||[]).join('\n'))}</textarea></div>` : ''}
+      `;
+      fieldsList.appendChild(row);
+    });
+    renderPreview();
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+  }
+
+  function renderPreview() {
+    const title = document.getElementById('formName').value.trim() || 'Form preview';
+    let html = `<strong style="display:block;margin-bottom:.75rem">${esc(title)}</strong>`;
+    if (!fields.length) {
+      previewBox.innerHTML = '<p style="color:#94a3b8;font-size:.9rem">Add fields to see a preview.</p>';
+      return;
+    }
+    fields.forEach(f => {
+      const req = f.required ? ' <span class="req">*</span>' : '';
+      html += `<div class="tsf-field"><label>${esc(f.label)}${req}</label>`;
+      if (f.type === 'textarea') {
+        html += `<textarea placeholder="${esc(f.placeholder||'')}" disabled></textarea>`;
+      } else if (f.type === 'select') {
+        html += `<select disabled><option value="">Select…</option>${(f.options||[]).map(o=>`<option>${esc(o)}</option>`).join('')}</select>`;
+      } else if (f.type === 'radio') {
+        (f.options||['Option']).forEach(o => {
+          html += `<label class="chk" style="font-weight:400;margin:.25rem 0"><input type="radio" disabled> ${esc(o)}</label>`;
         });
+      } else if (f.type === 'checkbox') {
+        html += `<label class="chk" style="font-weight:400"><input type="checkbox" disabled> ${esc(f.label)}</label>`;
+      } else {
+        html += `<input type="${esc(f.type)}" placeholder="${esc(f.placeholder||'')}" disabled>`;
+      }
+      html += `</div>`;
+    });
+    html += `<button type="button" class="btn btn-primary" style="width:100%;margin-top:.25rem" disabled>Submit</button>`;
+    previewBox.innerHTML = html;
+  }
+
+  fieldsList.addEventListener('input', (e) => {
+    const el = e.target;
+    const i = +el.getAttribute('data-i');
+    const k = el.getAttribute('data-k');
+    if (i !== i || !k || !fields[i]) return;
+    if (k === 'required') fields[i].required = el.checked;
+    else if (k === 'options') fields[i].options = el.value.split('\n').map(s => s.trim()).filter(Boolean);
+    else {
+      fields[i][k] = el.value;
+      if (k === 'label' && (!fields[i]._nameTouched)) {
+        fields[i].name = slugify(el.value);
+        const nameInput = fieldsList.querySelector(`[data-k="name"][data-i="${i}"]`);
+        if (nameInput) nameInput.value = fields[i].name;
+      }
+      if (k === 'name') fields[i]._nameTouched = true;
+    }
+    if (k === 'type') renderList();
+    else renderPreview();
+  });
+  fieldsList.addEventListener('change', (e) => {
+    if (e.target.getAttribute('data-k') === 'type') {
+      const i = +e.target.getAttribute('data-i');
+      fields[i].type = e.target.value;
+      if ((fields[i].type === 'select' || fields[i].type === 'radio') && !(fields[i].options||[]).length) {
+        fields[i].options = ['Option 1', 'Option 2'];
+      }
+      renderList();
+    }
+  });
+  fieldsList.addEventListener('click', (e) => {
+    const del = e.target.closest('[data-del]');
+    const move = e.target.closest('[data-move]');
+    if (del) {
+      fields.splice(+del.getAttribute('data-del'), 1);
+      renderList();
+    }
+    if (move) {
+      const i = +move.getAttribute('data-i');
+      const d = +move.getAttribute('data-move');
+      const j = i + d;
+      if (j < 0 || j >= fields.length) return;
+      const tmp = fields[i]; fields[i] = fields[j]; fields[j] = tmp;
+      renderList();
+    }
+  });
+
+  document.getElementById('addFieldBar').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-type]');
+    if (!btn) return;
+    const type = btn.getAttribute('data-type');
+    const base = type === 'checkbox' ? 'agree' : type;
+    fields.push({
+      type,
+      name: slugify(base + '_' + (fields.length + 1)),
+      label: type === 'checkbox' ? 'I agree' : type.charAt(0).toUpperCase() + type.slice(1),
+      placeholder: '',
+      required: type === 'email' || type === 'text',
+      options: (type === 'select' || type === 'radio') ? ['Option 1', 'Option 2'] : []
+    });
+    renderList();
+  });
+
+  document.getElementById('formName').addEventListener('input', renderPreview);
+
+  document.getElementById('createBtn').addEventListener('click', async () => {
+    msg.className = '';
+    msg.textContent = 'Creating…';
+    const formName = document.getElementById('formName').value.trim();
+    const responseMessage = document.getElementById('responseMessage').value.trim();
+    const redirectUrl = document.getElementById('redirectUrl').value.trim();
+    if (!formName) {
+      msg.className = 'err';
+      msg.textContent = 'Form title is required';
+      return;
+    }
+    if (!fields.length) {
+      msg.className = 'err';
+      msg.textContent = 'Add at least one field';
+      return;
+    }
+    const payload = {
+      formName,
+      responseMessage,
+      redirectUrl,
+      fields: fields.map(({ type, name, label, placeholder, required, options }) => ({
+        type, name, label, placeholder, required, options
+      }))
     };
-    </script>
-    <script src="/assets/js/main.js?a=a"></script>
+    try {
+      const res = await fetch('/new', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data.status) {
+        msg.className = 'ok';
+        msg.textContent = 'Created! Redirecting…';
+        const id = data.data && data.data.form_id;
+        window.location.href = id ? '/forms?created=' + encodeURIComponent(id) : '/forms';
+      } else {
+        msg.className = 'err';
+        msg.textContent = (data.data && data.data.message) || 'Failed';
+      }
+    } catch (err) {
+      msg.className = 'err';
+      msg.textContent = err.message || 'Network error';
+    }
+  });
+
+  renderList();
+})();
+</script>
+<script src="/assets/js/main.js"></script>
 </body>
 </html>

@@ -77,11 +77,19 @@
                                     <p><strong>Last Submission:</strong> $i.last_received</p>
                                 </div>
 
+                                <div class="form-details" style="margin-top:.5rem">
+                                    <p><strong>Share link:</strong><br>
+                                        <a href="/f/$i.form_id" target="_blank" rel="noopener"><code>$i.share_url</code></a>
+                                    </p>
+                                    <p style="margin-top:.4rem"><strong>Inline embed:</strong></p>
+                                    <pre style="background:#0f172a;color:#e2e8f0;padding:.6rem .75rem;border-radius:6px;font-size:.72rem;overflow:auto;white-space:pre-wrap">&lt;div tsf-embed="$i.form_id"&gt;&lt;/div&gt;
+&lt;script src="$i.script_url"&gt;&lt;/script&gt;</pre>
+                                </div>
                                 <div class="form-actions">
-                                    <!-- <a href="/forms/contact-us-123/config"
+                                    <a href="/f/$i.form_id" target="_blank" rel="noopener"
                                         class="btn btn-secondary btn-sm"><i
-                                            class="fas fa-cogs"></i>
-                                        Settings</a> -->
+                                            class="fas fa-external-link-alt"></i>
+                                        Open form</a>
                                     <a href="/submissions/$i.form_id"
                                         class="btn btn-primary btn-sm"><i
                                             class="fas fa-list-alt"></i> View

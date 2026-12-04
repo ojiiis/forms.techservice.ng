@@ -107,7 +107,8 @@
             <strong>On this page</strong>
             <ul>
                 <li><a href="#quickstart">Quickstart</a></li>
-                <li><a href="#embed-script">Embed script (<code>tsf</code>)</a></li>
+                <li><a href="#form-builder">Form builder, share link &amp; inline embed</a></li>
+                <li><a href="#embed-script">Embed your own HTML (<code>tsf</code>)</a></li>
                 <li><a href="#api-submit">POST /api/push_form/:form_id</a></li>
                 <li><a href="#response-shape">Response shape</a></li>
                 <li><a href="#dashboard">Dashboard &amp; auth</a></li>
@@ -128,9 +129,26 @@
             </div>
         </section>
 
+        
+        <section id="form-builder">
+            <h2>Form builder, share link &amp; inline embed</h2>
+            <p>Create fields in the dashboard <strong>Form Builder</strong> (<code>/new</code>). You do not need to write HTML for the form itself.</p>
+            <h3>Shareable link</h3>
+            <p>Every form gets a public page:</p>
+            <pre><code>https://forms.techservice.ng/f/YOUR_FORM_ID</code></pre>
+            <p>Send that URL to users (WhatsApp, email, social). Submissions land in your dashboard.</p>
+            <h3>Inline embed (no HTML form markup)</h3>
+            <p>Drop a container and the shared script on any website. The script loads the field schema and renders the form:</p>
+            <pre><code>&lt;div tsf-embed="YOUR_FORM_ID"&gt;&lt;/div&gt;
+&lt;script src="https://forms.techservice.ng/script"&gt;&lt;/script&gt;</code></pre>
+            <p>You can place several <code>tsf-embed</code> divs on one page (different form IDs). Styles are injected automatically.</p>
+            <h3>Schema API</h3>
+            <p><code>GET /api/form/:form_id</code> returns the public field definition used by the embed renderer (CORS open).</p>
+        </section>
+
         <section id="embed-script">
-            <h2>Embed script</h2>
-            <p>Load <strong>one</strong> script on the page (no form ID in the URL). Identify each form with the <code>tsf</code> attribute set to that form’s ID from the dashboard.</p>
+            <h2>Embed your own HTML form</h2>
+            <p>Prefer full control of markup? Load <strong>one</strong> script and mark your form with <code>tsf</code>. The builder is optional.</p>
             <pre><code>&lt;!-- Load once per page --&gt;
 &lt;script src="https://forms.techservice.ng/script"&gt;&lt;/script&gt;
 
