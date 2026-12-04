@@ -60,13 +60,13 @@
     <section id="create-new-form-page">
         <header class="form-creation-header">
             <h1>Edit form</h1>
-            <p class="subtitle-text">Update fields and settings for <strong><var>form_label</var></strong> (<code><var>form_id</var></code>). The share link and embed code stay the same.</p>
+            <p class="subtitle-text">Update settings (and optional builder fields) for <strong><var>form_label</var></strong> (<code><var>form_id</var></code>). The share link and embed code stay the same.</p>
         </header>
 
         <div class="builder-layout">
             <div class="builder-card">
                 <h2>1. Settings &amp; fields</h2>
-                <p class="mode-note">Add fields below. After create you’ll get a <strong>share link</strong> (<code>/f/…</code>) and an <strong>embed snippet</strong> that renders the full form.</p>
+                <p class="mode-note">Fields are <strong>optional</strong> if you already have your own HTML form (use <code>tsf</code> + <code>/script</code>). Add fields only if you want a share link or inline embed. After create you’ll get a <strong>share link</strong> (<code>/f/…</code>) and an <strong>embed snippet</strong> that renders the full form.</p>
 
                 <div class="form-group full-width" style="margin-bottom:.75rem">
                     <label for="formName"><strong>Form title / label</strong></label>
@@ -112,7 +112,7 @@
             <div class="builder-card">
                 <h2>2. Live preview</h2>
                 <div class="preview-box" id="previewBox">
-                    <p style="color:#94a3b8;font-size:.9rem">Add fields to see a preview.</p>
+                    <p style="color:#94a3b8;font-size:.9rem">No builder fields yet — fine for API-only / your own HTML. Add fields to preview a hosted form.</p>
                 </div>
                 <div style="margin-top:1rem">
                     <h2>3. After create</h2>
@@ -192,7 +192,7 @@
     const title = document.getElementById('formName').value.trim() || 'Form preview';
     let html = `<strong style="display:block;margin-bottom:.75rem">${esc(title)}</strong>`;
     if (!fields.length) {
-      previewBox.innerHTML = '<p style="color:#94a3b8;font-size:.9rem">Add fields to see a preview.</p>';
+      previewBox.innerHTML = '<p style="color:#94a3b8;font-size:.9rem">No builder fields yet — fine for API-only / your own HTML. Add fields to preview a hosted form.</p>';
       return;
     }
     fields.forEach(f => {
@@ -291,11 +291,6 @@
     if (!formName) {
       msg.className = 'err';
       msg.textContent = 'Form title is required';
-      return;
-    }
-    if (!fields.length) {
-      msg.className = 'err';
-      msg.textContent = 'Add at least one field (or keep existing)';
       return;
     }
     const payload = {
