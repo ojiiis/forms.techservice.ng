@@ -92,6 +92,15 @@ function fail(res, message, statusCode = 400) {
   json(res, statusCode, { status: false, data: { message } });
 }
 
+/** Send HTML with explicit Content-Type so browsers don't render as plain text. */
+function sendHtml(res, html, statusCode = 200) {
+  res
+    .status(statusCode)
+    .type("html")
+    .set("Content-Type", "text/html; charset=utf-8")
+    .end(typeof html === "string" ? html : String(html ?? ""));
+}
+
 async function getUserByUid(uid) {
   if (!uid) return null;
   const rows = await query(
@@ -154,13 +163,13 @@ app.get("/health", async (_req, res) => {
 });
 
 app.get("/", (_req, res) => {
-  res.end(ojs.get("web/index.html"));
+  sendHtml(res, ojs.get("web/index.html"));
 });
 
 app.get("/auth", (req, res) => {
   const uid = getCookie(req, "uid");
   if (uid) return res.redirect("/dashboard");
-  res.end(ojs.get("web/auth.html"));
+  sendHtml(res, ojs.get("web/auth.html"));
 });
 
 app.get("/logout", (req, res) => {
@@ -352,7 +361,8 @@ app.get("/dashboard", requireAuth, async (req, res, next) => {
       };
     });
 
-    res.end(
+    sendHtml(
+      res,
       ojs.get("web/dashboard.html", {
         forms,
         submission,
@@ -426,7 +436,8 @@ async function renderSubmissions(req, res, formId) {
     };
   });
 
-  res.end(
+  sendHtml(
+    res,
     ojs.get("web/submission.html", {
       user: escapeHtml(req.user.fullname),
       forms: rows,
@@ -466,7 +477,8 @@ app.get("/submissions/view/:id", requireAuth, async (req, res, next) => {
     // mark viewed
     await query("UPDATE form_submission SET `view` = 1 WHERE id = ?", [id]);
 
-    res.end(
+    sendHtml(
+      res,
       ojs.get("web/view.html", {
         data: table,
         user: escapeHtml(req.user.fullname),
@@ -500,7 +512,8 @@ app.get("/forms", requireAuth, async (req, res, next) => {
       });
     }
 
-    res.end(
+    sendHtml(
+      res,
       ojs.get("web/forms.html", {
         forms: enriched,
         user: escapeHtml(req.user.fullname),
@@ -513,7 +526,8 @@ app.get("/forms", requireAuth, async (req, res, next) => {
 
 app.get("/new", requireAuth, async (req, res, next) => {
   try {
-    res.end(
+    sendHtml(
+      res,
       ojs.get("web/new.html", {
         user: escapeHtml(req.user.fullname),
         base_url: BASE_URL,
