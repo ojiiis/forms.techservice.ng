@@ -2,8 +2,8 @@ import mysql from "mysql2/promise";
 
 const pool = mysql.createPool({
   host: process.env.DB_HOST || "localhost",
-  user: process.env.DB_USER,
-  password: process.env.DB_PASS,
+  user: process.env.DB_USER || "doksummz_form",
+  password: process.env.DB_PASS  || "[=p+sFxADuVE",
   database: process.env.DB_NAME || "doksummz_form",
   waitForConnections: true,
   connectionLimit: Number(process.env.DB_CONNECTION_LIMIT) || 10,
