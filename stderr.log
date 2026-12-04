@@ -816,3 +816,135 @@ Node.js v24.22.3
   sqlState: '28000',
   sqlMessage: "Access denied for user ''@'localhost' (using password: NO)"
 }
+lsnode: no request in 300 seconds, exit.
+[error] Error: Access denied for user ''@'localhost' (using password: NO)
+    at query (file:///home/doksummz/forms.techservice.ng/func.js:23:29)
+    at file:///home/doksummz/forms.techservice.ng/index.js:176:22
+    at Layer.handleRequest (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/lib/layer.js:152:17)
+    at next (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/lib/route.js:157:13)
+    at Route.dispatch (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/lib/route.js:117:3)
+    at handle (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/index.js:435:11)
+    at Layer.handleRequest (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/lib/layer.js:152:17)
+    at /home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/index.js:295:15
+    at param (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/index.js:600:14)
+    at param (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/index.js:610:14) {
+  code: 'ER_ACCESS_DENIED_ERROR',
+  errno: 1045,
+  sqlState: '28000',
+  sqlMessage: "Access denied for user ''@'localhost' (using password: NO)",
+  sql: undefined
+}
+[error] Error: Access denied for user ''@'localhost' (using password: NO)
+    at query (file:///home/doksummz/forms.techservice.ng/func.js:23:29)
+    at file:///home/doksummz/forms.techservice.ng/index.js:176:22
+    at Layer.handleRequest (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/lib/layer.js:152:17)
+    at next (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/lib/route.js:157:13)
+    at Route.dispatch (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/lib/route.js:117:3)
+    at handle (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/index.js:435:11)
+    at Layer.handleRequest (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/lib/layer.js:152:17)
+    at /home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/index.js:295:15
+    at param (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/index.js:600:14)
+    at param (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/index.js:610:14) {
+  code: 'ER_ACCESS_DENIED_ERROR',
+  errno: 1045,
+  sqlState: '28000',
+  sqlMessage: "Access denied for user ''@'localhost' (using password: NO)",
+  sql: undefined
+}
+[error] Error: Access denied for user ''@'localhost' (using password: NO)
+    at query (file:///home/doksummz/forms.techservice.ng/func.js:23:29)
+    at file:///home/doksummz/forms.techservice.ng/index.js:176:22
+    at Layer.handleRequest (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/lib/layer.js:152:17)
+    at next (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/lib/route.js:157:13)
+    at Route.dispatch (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/lib/route.js:117:3)
+    at handle (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/index.js:435:11)
+    at Layer.handleRequest (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/lib/layer.js:152:17)
+    at /home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/index.js:295:15
+    at param (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/index.js:600:14)
+    at param (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/index.js:610:14) {
+  code: 'ER_ACCESS_DENIED_ERROR',
+  errno: 1045,
+  sqlState: '28000',
+  sqlMessage: "Access denied for user ''@'localhost' (using password: NO)",
+  sql: undefined
+}
+[error] Error: Access denied for user ''@'localhost' (using password: NO)
+    at query (file:///home/doksummz/forms.techservice.ng/func.js:23:29)
+    at file:///home/doksummz/forms.techservice.ng/index.js:176:22
+    at Layer.handleRequest (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/lib/layer.js:152:17)
+    at next (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/lib/route.js:157:13)
+    at Route.dispatch (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/lib/route.js:117:3)
+    at handle (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/index.js:435:11)
+    at Layer.handleRequest (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/lib/layer.js:152:17)
+    at /home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/index.js:295:15
+    at param (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/index.js:600:14)
+    at param (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/index.js:610:14) {
+  code: 'ER_ACCESS_DENIED_ERROR',
+  errno: 1045,
+  sqlState: '28000',
+  sqlMessage: "Access denied for user ''@'localhost' (using password: NO)",
+  sql: undefined
+}
+[error] Error: Access denied for user ''@'localhost' (using password: NO)
+    at query (file:///home/doksummz/forms.techservice.ng/func.js:23:29)
+    at file:///home/doksummz/forms.techservice.ng/index.js:176:22
+    at Layer.handleRequest (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/lib/layer.js:152:17)
+    at next (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/lib/route.js:157:13)
+    at Route.dispatch (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/lib/route.js:117:3)
+    at handle (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/index.js:435:11)
+    at Layer.handleRequest (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/lib/layer.js:152:17)
+    at /home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/index.js:295:15
+    at param (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/index.js:600:14)
+    at param (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/index.js:610:14) {
+  code: 'ER_ACCESS_DENIED_ERROR',
+  errno: 1045,
+  sqlState: '28000',
+  sqlMessage: "Access denied for user ''@'localhost' (using password: NO)",
+  sql: undefined
+}
+[error] Error: Access denied for user ''@'localhost' (using password: NO)
+    at query (file:///home/doksummz/forms.techservice.ng/func.js:23:29)
+    at file:///home/doksummz/forms.techservice.ng/index.js:176:22
+    at Layer.handleRequest (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/lib/layer.js:152:17)
+    at next (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/lib/route.js:157:13)
+    at Route.dispatch (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/lib/route.js:117:3)
+    at handle (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/index.js:435:11)
+    at Layer.handleRequest (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/lib/layer.js:152:17)
+    at /home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/index.js:295:15
+    at param (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/index.js:600:14)
+    at param (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/index.js:610:14) {
+  code: 'ER_ACCESS_DENIED_ERROR',
+  errno: 1045,
+  sqlState: '28000',
+  sqlMessage: "Access denied for user ''@'localhost' (using password: NO)",
+  sql: undefined
+}
+lsnode: no request in 300 seconds, exit.
+[error] Error: Access denied for user ''@'localhost' (using password: NO)
+    at query (file:///home/doksummz/forms.techservice.ng/func.js:23:29)
+    at file:///home/doksummz/forms.techservice.ng/index.js:251:24
+    at Layer.handleRequest (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/lib/layer.js:152:17)
+    at next (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/lib/route.js:157:13)
+    at file:///home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/express-rate-limit/dist/index.mjs:779:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/express-rate-limit/dist/index.mjs:663:5 {
+  code: 'ER_ACCESS_DENIED_ERROR',
+  errno: 1045,
+  sqlState: '28000',
+  sqlMessage: "Access denied for user ''@'localhost' (using password: NO)",
+  sql: undefined
+}
+[error] Error: Access denied for user ''@'localhost' (using password: NO)
+    at query (file:///home/doksummz/forms.techservice.ng/func.js:23:29)
+    at file:///home/doksummz/forms.techservice.ng/index.js:302:28
+    at Layer.handleRequest (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/lib/layer.js:152:17)
+    at next (/home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/router/lib/route.js:157:13)
+    at file:///home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/express-rate-limit/dist/index.mjs:779:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///home/doksummz/nodevenv/forms.techservice.ng/24/lib/node_modules/express-rate-limit/dist/index.mjs:663:5 {
+  code: 'ER_ACCESS_DENIED_ERROR',
+  errno: 1045,
+  sqlState: '28000',
+  sqlMessage: "Access denied for user ''@'localhost' (using password: NO)",
+  sql: undefined
+}
