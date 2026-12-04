@@ -846,6 +846,170 @@ app.get("/forms", requireAuth, async (req, res, next) => {
   }
 });
 
+
+// Edit form page
+app.get("/forms/:form_id/edit", requireAuth, async (req, res, next) => {
+  try {
+    const formId = String(req.params.form_id || "").replace(/[^a-zA-Z0-9]/g, "");
+    if (!formId) return res.redirect("/forms");
+    const pubKey = req.user.public_key;
+    let rows;
+    try {
+      rows = await query(
+        `SELECT form_id, form_label, success_message, redirect_url, status, fields
+         FROM forms WHERE form_id = ? AND owner_id = ? LIMIT 1`,
+        [formId, pubKey]
+      );
+    } catch (e) {
+      if (e && (e.code === "ER_BAD_FIELD_ERROR" || String(e.message).includes("fields"))) {
+        rows = await query(
+          `SELECT form_id, form_label, success_message, redirect_url, status
+           FROM forms WHERE form_id = ? AND owner_id = ? LIMIT 1`,
+          [formId, pubKey]
+        );
+      } else throw e;
+    }
+    if (!rows.length) return res.redirect("/forms");
+    const form = rows[0];
+    const fields = parseFormFields(form);
+    const boot = {
+      form_id: form.form_id,
+      form_label: form.form_label || "",
+      success_message: form.success_message || "",
+      redirect_url: form.redirect_url || "",
+      status: form.status,
+      fields,
+    };
+    sendHtml(
+      res,
+      ojs.get("web/edit.html", {
+        user: escapeHtml(req.user.fullname),
+        form_id: escapeHtml(form.form_id),
+        form_label: escapeHtml(form.form_label || ""),
+        // Safe for embedding inside <script type="application/json">
+        boot_json: JSON.stringify(boot).replace(/</g, "\\u003c"),
+      })
+    );
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Update form
+app.post("/api/forms/:form_id", requireAuth, async (req, res, next) => {
+  try {
+    const formId = String(req.params.form_id || "").replace(/[^a-zA-Z0-9]/g, "");
+    if (!formId) return fail(res, "Invalid form id");
+
+    const formName = String(req.body?.formName || "").trim();
+    const responseMessage = String(
+      req.body?.responseMessage ||
+        "Your form has been submitted successfully."
+    ).trim();
+    let redirectUrl = String(req.body?.redirectUrl || "").trim();
+    const fields = sanitizeFields(req.body?.fields);
+    const statusRaw = String(req.body?.status || "").toLowerCase();
+    const status = statusRaw === "inactive" ? "inactive" : "active";
+
+    if (!formName || formName.length > MAX_FORM_LABEL) {
+      return fail(res, "Form label is required (max 100 characters)");
+    }
+    if (responseMessage.length > MAX_SUCCESS_MSG) {
+      return fail(res, "Success message is too long");
+    }
+    if (redirectUrl && !/^https?:\/\//i.test(redirectUrl)) {
+      return fail(res, "Redirect URL must start with http:// or https://");
+    }
+    if (!redirectUrl) redirectUrl = null;
+
+    const pubKey = req.user.public_key;
+    const owned = await query(
+      "SELECT id FROM forms WHERE form_id = ? AND owner_id = ? LIMIT 1",
+      [formId, pubKey]
+    );
+    if (!owned.length) return fail(res, "Form not found", 404);
+
+    const fieldsJson = fields.length ? JSON.stringify(fields) : null;
+    try {
+      await query(
+        `UPDATE forms SET
+          form_label = ?,
+          success_message = ?,
+          redirect_url = ?,
+          fields = ?,
+          status = ?
+         WHERE form_id = ? AND owner_id = ?`,
+        [
+          formName,
+          responseMessage || "Your form has been submitted successfully.",
+          redirectUrl,
+          fieldsJson,
+          status,
+          formId,
+          pubKey,
+        ]
+      );
+    } catch (e) {
+      if (e && (e.code === "ER_BAD_FIELD_ERROR" || String(e.message).includes("fields"))) {
+        await query(
+          `UPDATE forms SET
+            form_label = ?,
+            success_message = ?,
+            redirect_url = ?,
+            status = ?
+           WHERE form_id = ? AND owner_id = ?`,
+          [
+            formName,
+            responseMessage || "Your form has been submitted successfully.",
+            redirectUrl,
+            status,
+            formId,
+            pubKey,
+          ]
+        );
+      } else throw e;
+    }
+
+    ok(res, {
+      message: "Form updated",
+      form_id: formId,
+      redirect: "/forms",
+      share_url: `${BASE_URL}/f/${formId}`,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Delete form (+ its submissions)
+app.post("/api/forms/:form_id/delete", requireAuth, async (req, res, next) => {
+  try {
+    const formId = String(req.params.form_id || "").replace(/[^a-zA-Z0-9]/g, "");
+    if (!formId) return fail(res, "Invalid form id");
+    const pubKey = req.user.public_key;
+
+    const owned = await query(
+      "SELECT id FROM forms WHERE form_id = ? AND owner_id = ? LIMIT 1",
+      [formId, pubKey]
+    );
+    if (!owned.length) return fail(res, "Form not found", 404);
+
+    await query(
+      "DELETE FROM form_submission WHERE form_id = ? AND owner_id = ?",
+      [formId, pubKey]
+    );
+    await query("DELETE FROM forms WHERE form_id = ? AND owner_id = ?", [
+      formId,
+      pubKey,
+    ]);
+
+    ok(res, { message: "Form deleted", redirect: "/forms" });
+  } catch (err) {
+    next(err);
+  }
+});
+
+
 app.get("/new", requireAuth, async (req, res, next) => {
   try {
     sendHtml(

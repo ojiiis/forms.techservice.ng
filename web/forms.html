@@ -85,15 +85,25 @@
                                     <pre style="background:#0f172a;color:#e2e8f0;padding:.6rem .75rem;border-radius:6px;font-size:.72rem;overflow:auto;white-space:pre-wrap">&lt;div tsf-embed="$i.form_id"&gt;&lt;/div&gt;
 &lt;script src="$i.script_url"&gt;&lt;/script&gt;</pre>
                                 </div>
-                                <div class="form-actions">
+                                <div class="form-actions" style="flex-wrap:wrap;gap:.4rem">
+                                    <a href="/forms/$i.form_id/edit"
+                                        class="btn btn-secondary btn-sm"><i
+                                            class="fas fa-pen"></i>
+                                        Edit</a>
                                     <a href="/f/$i.form_id" target="_blank" rel="noopener"
                                         class="btn btn-secondary btn-sm"><i
                                             class="fas fa-external-link-alt"></i>
-                                        Open form</a>
+                                        Open</a>
                                     <a href="/submissions/$i.form_id"
                                         class="btn btn-primary btn-sm"><i
-                                            class="fas fa-list-alt"></i> View
+                                            class="fas fa-list-alt"></i>
                                         Submissions</a>
+                                    <button type="button" class="btn btn-secondary btn-sm tsf-delete-form"
+                                        data-form-id="$i.form_id"
+                                        data-form-label="$i.form_label"
+                                        style="color:#b91c1c;border-color:#fecaca">
+                                        <i class="fas fa-trash"></i> Delete
+                                    </button>
                                 </div>
                             </div>
                         </for>
@@ -106,6 +116,39 @@
 
         <footer id="site-footer" class="footer-section">
         </footer>
+        
+        <script>
+        document.querySelectorAll('.tsf-delete-form').forEach(function(btn){
+          btn.addEventListener('click', async function(){
+            var id = btn.getAttribute('data-form-id');
+            var label = btn.getAttribute('data-form-label') || id;
+            if(!id) return;
+            var okConfirm = confirm('Delete form "' + label + '" (' + id + ')?\n\nThis permanently removes the form and all its submissions. This cannot be undone.');
+            if(!okConfirm) return;
+            btn.disabled = true;
+            try {
+              var res = await fetch('/api/forms/' + encodeURIComponent(id) + '/delete', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: '{}'
+              });
+              var data = await res.json();
+              if(data && data.status){
+                var card = btn.closest('.form-card');
+                if(card) card.remove();
+                else window.location.reload();
+              } else {
+                alert((data && data.data && data.data.message) || 'Delete failed');
+                btn.disabled = false;
+              }
+            } catch (e) {
+              alert(e.message || 'Network error');
+              btn.disabled = false;
+            }
+          });
+        });
+        </script>
+
         <script src="/assets/js/dashboard.js"></script>
     </body>
 </html>
