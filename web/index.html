@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TechService Form | Free Form Backend API for Nigeria — forms.techservice.ng</title>
-    <meta name="description" content="Collect contact and lead form submissions without a backend. One script (forms.techservice.ng/script), form IDs via tsf attribute. Free tier, spam protection, email alerts. By TechService.ng.">
+    <title>TechService Form: Free Backend for Nigerian Websites</title>
+    <meta name="description" content="Collect website form submissions without writing backend code. Free tier, spam protection and email alerts for Nigerian developers.">
     <meta name="keywords" content="form backend API Nigeria, TechService Form, forms.techservice.ng, tsf form embed, no-code contact form, form submission API, Nigerian developers, free form endpoint">
     <meta name="author" content="TechService.ng">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
@@ -13,7 +13,7 @@
 
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://forms.techservice.ng/">
-    <meta property="og:title" content="TechService Form — Collect Form Submissions Without a Backend">
+    <meta property="og:title" content="TechService Form: Collect Form Submissions Without a Backend">
     <meta property="og:description" content="One shared script. Put tsf=&quot;FORM_ID&quot; on your forms. Free tier, email notifications, secure dashboard. Product of TechService.ng.">
     <meta property="og:image" content="https://forms.techservice.ng/assets/images/techservice_social_image.png">
     <meta property="og:image:width" content="1200">
@@ -23,7 +23,7 @@
     <meta property="og:locale" content="en_NG">
 
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="TechService Form — Form submissions without a backend">
+    <meta name="twitter:title" content="TechService Form: Form submissions without a backend">
     <meta name="twitter:description" content="Embed https://forms.techservice.ng/script and set tsf on your forms. Free for Nigerian developers.">
     <meta name="twitter:image" content="https://forms.techservice.ng/assets/images/techservice_social_image.png">
     <meta name="twitter:image:alt" content="TechService Form">
@@ -31,13 +31,24 @@
     <link rel="icon" href="/assets/images/favicon.png" type="image/png">
     <link rel="apple-touch-icon" href="/assets/images/favicon.png">
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
     <link rel="stylesheet" href="https://techservice.ng/assets/css/styles.css">
     <link rel="stylesheet" href="/assets/css/styles.css">
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        .tsf-key { font-weight: 700; }
+        .faq-list details { border: 1px solid rgba(128,128,128,.3); border-radius: 8px; padding: .9rem 1.1rem; margin-bottom: .75rem; }
+        .faq-list summary { cursor: pointer; font-weight: 600; }
+        .faq-list p { margin: .75rem 0 0; }
+        .intro-copy { max-width: 820px; margin: 0 auto; }
+        .intro-copy p { margin-bottom: 1rem; }
+        .share-bar { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: center; margin: 1rem 0; }
+        .share-bar a { text-decoration: none; padding: .4rem .8rem; border: 1px solid rgba(128,128,128,.4); border-radius: 6px; }
+    </style>
 
     <script type="application/ld+json">
     {
@@ -92,6 +103,34 @@
       }
     }
     </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Do I need backend code to collect form submissions?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No. Load the shared script, add your form ID with the tsf attribute, and every submission is stored in your dashboard. No server, database or backend code is required." }
+        },
+        {
+          "@type": "Question",
+          "name": "Is TechService Form free?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. A free tier is available so you can collect submissions from your website at no cost." }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I submit forms with JavaScript or JSON instead?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. You can POST JSON directly to /api/push_form/YOUR_FORM_ID from any frontend framework or server." }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I get notified of new submissions?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Turn on email notifications and you will receive an alert each time a visitor submits one of your forms." }
+        }
+      ]
+    }
+    </script>
 </head>
 <body>
 
@@ -117,10 +156,10 @@
         </div>
         <nav id="mobile-nav" class="mobile-menu-hidden" aria-label="Mobile">
             <ul>
-                <li><a href="#features">Features</a></li>
-                <li><a href="#how-it-works">How it works</a></li>
-                <li><a href="/docs">Docs</a></li>
-                <li><a href="/auth" class="cta-link btn btn-secondary">Login / Dashboard</a></li>
+                <li><a href="#features">Why TechService Form</a></li>
+                <li><a href="#how-it-works">Setup steps</a></li>
+                <li><a href="/docs">API documentation</a></li>
+                <li><a href="/auth" class="cta-link btn btn-secondary">Sign in</a></li>
             </ul>
         </nav>
     </header>
@@ -142,13 +181,13 @@
                         Start Collecting Forms <i class="fas fa-arrow-right"></i>
                     </a>
                     <a href="/docs" class="btn btn-secondary">
-                        Read the Docs
+                        Read the Documentation
                     </a>
                 </div>
 
                 <div class="seo-feature-bar">
                     <i class="fas fa-check-circle" aria-hidden="true"></i>
-                    <p><b>Free tier</b> · Shared embed script · <code>tsf</code> form IDs · Powered by TechService.ng</p>
+                    <p><strong>Free tier</strong> · Shared embed script · <code>tsf</code> form IDs · Powered by TechService.ng</p>
                 </div>
             </div>
 
@@ -157,12 +196,31 @@
                     <p class="code-label">HTML integration (current API)</p>
                     <pre><code>&lt;script src="https://forms.techservice.ng/script"&gt;&lt;/script&gt;
 
-&lt;form tsf="<b>YOUR_FORM_ID</b>"&gt;
+&lt;form tsf="<span class="tsf-key">YOUR_FORM_ID</span>"&gt;
   &lt;input name="name" required&gt;
   &lt;input name="email" type="email" required&gt;
   &lt;button type="submit"&gt;Send&lt;/button&gt;
 &lt;/form&gt;</code></pre>
                 </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="about-service" class="feature-grid-section">
+        <div class="policy-container">
+            <header class="section-header">
+                <h2>Form Submissions Without Backend Code</h2>
+            </header>
+            <div class="intro-copy">
+                <p>
+                    Most websites need to collect form submissions: contact requests, sales leads, event registrations, feedback and support questions. Normally that means building a backend, setting up a database, writing server code and handling email delivery. For a landing page, portfolio or small business website, that is a lot of work for a simple form.
+                </p>
+                <p>
+                    TechService Form removes that work. You collect every submission through one shared script and a single <code>tsf</code> attribute, so no backend code is required. Your frontend stays in plain HTML, React, Vue or any other framework, while TechService Form stores each submission securely, filters spam and sends you an email alert.
+                </p>
+                <p>
+                    The service is built in Nigeria for Nigerian developers, freelancers, agencies and startups who want to launch client websites quickly. Create a free account, copy your form ID, paste two lines into your page, and your forms are live.
+                </p>
             </div>
         </div>
     </section>
@@ -214,7 +272,7 @@
                     <h3>Add the embed script + <code>tsf</code></h3>
                     <p>Include the shared script and set the form ID on the element:</p>
                     <pre><code>&lt;script src="https://forms.techservice.ng/script"&gt;&lt;/script&gt;
-&lt;form tsf="<b>YOUR_FORM_ID</b>"&gt; … &lt;/form&gt;</code></pre>
+&lt;form tsf="YOUR_FORM_ID"&gt; … &lt;/form&gt;</code></pre>
                     <p>Or POST JSON to <code>/api/push_form/YOUR_FORM_ID</code>.</p>
                 </li>
                 <li>
@@ -223,8 +281,34 @@
                 </li>
             </ol>
             <p style="margin-top:1.5rem;text-align:center">
-                <a href="/docs" class="btn btn-secondary">Full documentation &amp; API reference</a>
+                <a href="/docs" class="btn btn-secondary">Full API reference</a>
             </p>
+        </div>
+    </section>
+
+    <section id="faq" class="feature-grid-section">
+        <div class="policy-container">
+            <header class="section-header">
+                <h2>Frequently Asked Questions</h2>
+            </header>
+            <div class="faq-list intro-copy">
+                <details>
+                    <summary>Do I need backend code to collect form submissions?</summary>
+                    <p>No. Load the shared script, add your form ID with the <code>tsf</code> attribute, and every submission is stored in your dashboard. No server, database or backend code is required.</p>
+                </details>
+                <details>
+                    <summary>Is TechService Form free?</summary>
+                    <p>Yes. A free tier is available so you can collect submissions from your website at no cost.</p>
+                </details>
+                <details>
+                    <summary>Can I submit forms with JavaScript or JSON instead?</summary>
+                    <p>Yes. You can POST JSON directly to <code>/api/push_form/YOUR_FORM_ID</code> from any frontend framework or server.</p>
+                </details>
+                <details>
+                    <summary>How do I get notified of new submissions?</summary>
+                    <p>Turn on email notifications and you will receive an alert each time a visitor submits one of your forms.</p>
+                </details>
+            </div>
         </div>
     </section>
 
@@ -233,9 +317,16 @@
     <footer id="site-footer" class="footer-section">
         <div class="footer-bottom">
             <div class="footer-inner">
+                <div class="share-bar" aria-label="Share TechService Form">
+                    <span>Share:</span>
+                    <a href="https://twitter.com/intent/tweet?url=https%3A%2F%2Fforms.techservice.ng%2F&amp;text=Free%20form%20backend%20for%20Nigerian%20developers" target="_blank" rel="noopener"><i class="fab fa-x-twitter" aria-hidden="true"></i> X</a>
+                    <a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fforms.techservice.ng%2F" target="_blank" rel="noopener"><i class="fab fa-linkedin" aria-hidden="true"></i> LinkedIn</a>
+                    <a href="https://wa.me/?text=TechService%20Form%20-%20https%3A%2F%2Fforms.techservice.ng%2F" target="_blank" rel="noopener"><i class="fab fa-whatsapp" aria-hidden="true"></i> WhatsApp</a>
+                    <a href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fforms.techservice.ng%2F" target="_blank" rel="noopener"><i class="fab fa-facebook" aria-hidden="true"></i> Facebook</a>
+                </div>
                 <p class="copyright">© 2026 TechService Form. A product of <a href="https://techservice.ng/" rel="noopener">TechService.ng</a>. All rights reserved.</p>
                 <div class="legal-links">
-                    <a href="/docs">Docs</a>
+                    <a href="/docs">Developer guide</a>
                     <span>|</span>
                     <a href="/privacy-policy">Privacy Policy</a>
                     <span>|</span>
@@ -244,6 +335,6 @@
             </div>
         </div>
     </footer>
-<script src="/assets/js/main.js"></script>
+<script src="/assets/js/main.js" defer></script>
 </body>
 </html>
