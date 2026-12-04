@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login / Register | FormFlow</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/assets/images/favicon.png">
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: Inter, system-ui, Arial, sans-serif; }
+    body {
+        background: #f4f6f9;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        padding: 16px;
+    }
+    .container {
+        width: 100%;
+        max-width: 400px;
+        background: #fff;
+        padding: 28px;
+        border-radius: 12px;
+        box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+    }
+    .brand { text-align: center; margin-bottom: 20px; font-weight: 700; font-size: 1.25rem; }
+    .brand span { color: #007bff; }
+    .tabs { display: flex; margin-bottom: 20px; gap: 4px; }
+    .tabs button {
+        flex: 1; padding: 10px; border: none; background: #eee;
+        cursor: pointer; font-weight: 600; border-radius: 8px; transition: 0.2s;
+    }
+    .tabs button.active { background: #007bff; color: #fff; }
+    form { display: none; flex-direction: column; gap: 10px; }
+    form.active { display: flex; }
+    input {
+        padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px;
+    }
+    input:focus { outline: 2px solid #007bff33; border-color: #007bff; }
+    button.submit-btn {
+        padding: 12px; border: none; border-radius: 8px;
+        background: #007bff; color: white; font-size: 15px; cursor: pointer; font-weight: 600;
+    }
+    button.submit-btn:hover { background: #0056b3; }
+    button.submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .msg { font-size: 13px; min-height: 1.2em; color: #c00; text-align: center; }
+    .msg.ok { color: #0a7; }
+    .hint { font-size: 12px; color: #666; text-align: center; margin-top: 12px; }
+    a { color: #007bff; }
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="brand">FormFlow<span>.ng</span></div>
+    <div class="tabs">
+        <button type="button" id="loginTab" class="active">Login</button>
+        <button type="button" id="registerTab">Register</button>
+    </div>
+
+    <form id="loginForm" class="active" novalidate>
+        <input type="email" name="email" placeholder="Email" required autocomplete="email">
+        <input type="password" name="password" placeholder="Password" required autocomplete="current-password">
+        <button type="submit" class="submit-btn">Login</button>
+        <p class="msg" id="loginMsg"></p>
+    </form>
+
+    <form id="registerForm" novalidate>
+        <input type="text" name="fullname" placeholder="Full Name" required autocomplete="name" maxlength="200">
+        <input type="email" name="email" placeholder="Email" required autocomplete="email">
+        <input type="password" name="password" placeholder="Password (min 8 chars)" required autocomplete="new-password" minlength="8">
+        <button type="submit" class="submit-btn">Create account</button>
+        <p class="msg" id="registerMsg"></p>
+    </form>
+
+    <p class="hint"><a href="/">← Back to home</a></p>
+</div>
+
+<script>
+(function () {
+  const loginTab = document.getElementById('loginTab');
+  const registerTab = document.getElementById('registerTab');
+  const loginForm = document.getElementById('loginForm');
+  const registerForm = document.getElementById('registerForm');
+
+  function show(tab) {
+    const isLogin = tab === 'login';
+    loginTab.classList.toggle('active', isLogin);
+    registerTab.classList.toggle('active', !isLogin);
+    loginForm.classList.toggle('active', isLogin);
+    registerForm.classList.toggle('active', !isLogin);
+  }
+  loginTab.onclick = () => show('login');
+  registerTab.onclick = () => show('register');
+
+  async function post(url, body, msgEl, btn) {
+    msgEl.textContent = '';
+    msgEl.className = 'msg';
+    btn.disabled = true;
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      const message = (data.data && data.data.message) || data.message || 'Something went wrong';
+      if (data.status) {
+        msgEl.className = 'msg ok';
+        msgEl.textContent = message;
+        window.location.href = (data.data && data.data.redirect) || '/dashboard';
+      } else {
+        msgEl.textContent = message;
+      }
+    } catch (err) {
+      msgEl.textContent = 'Network error. Please try again.';
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  loginForm.onsubmit = (e) => {
+    e.preventDefault();
+    const fd = new FormData(loginForm);
+    post('/signin', {
+      email: fd.get('email'),
+      password: fd.get('password')
+    }, document.getElementById('loginMsg'), loginForm.querySelector('button'));
+  };
+
+  registerForm.onsubmit = (e) => {
+    e.preventDefault();
+    const fd = new FormData(registerForm);
+    post('/signup', {
+      fullname: fd.get('fullname'),
+      email: fd.get('email'),
+      password: fd.get('password')
+    }, document.getElementById('registerMsg'), registerForm.querySelector('button'));
+  };
+})();
+</script>
+</body>
+</html>

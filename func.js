@@ -1,61 +1,125 @@
-import mysql from "mysql2";
-const con = mysql.createPool({
-    host:"localhost",
-    user:"doksummz_form",
-    password:"[=p+sFxADuVE",
-    database:"doksummz_form"
+import mysql from "mysql2/promise";
+
+const pool = mysql.createPool({
+  host: process.env.DB_HOST || "localhost",
+  user: process.env.DB_USER,
+  password: process.env.DB_PASS,
+  database: process.env.DB_NAME || "doksummz_form",
+  waitForConnections: true,
+  connectionLimit: Number(process.env.DB_CONNECTION_LIMIT) || 10,
+  queueLimit: 0,
+  enableKeepAlive: true,
+  keepAliveInitialDelay: 0,
+  namedPlaceholders: false,
 });
 
-// const con = mysql.createPool({
-//     host:"localhost",
-//     user:"admin",
-//     password:"1234",
-//     database:"doksummz_form"
-// });
+/**
+ * Execute a parameterized query.
+ * @param {string} sql
+ * @param {any[]} [params]
+ * @returns {Promise<any>}
+ */
+export async function query(sql, params = []) {
+  const [rows] = await pool.execute(sql, params);
+  return rows;
+}
 
-const query = (query,input)=> new Promise((res,rej)=>{
-    con.getConnection((err,connection)=>{
-if(err)return rej(err);
-connection.query(query,input,(err,result)=>{
-if(err) return rej(err);
-res(result);
-connection.release();
-});
-});
-});
-
-function formatDate(timestamp = Date.now()) {
-  // Convert input to number if possible
+/**
+ * Format a unix timestamp (seconds or ms) for display.
+ * @param {string|number} timestamp
+ * @returns {string}
+ */
+export function formatDate(timestamp = Date.now()) {
   const ts = Number(timestamp);
+  if (!ts || Number.isNaN(ts)) return "—";
 
-  if (!ts) {
-    console.error("Invalid timestamp:", timestamp);
-    return "Invalid date";
-  }
-
-  let date;
-
-  // Detect unit
-  if (ts > 1e12) {
-    date = new Date(ts); // milliseconds
-  } else {
-    date = new Date(ts * 1000); // seconds
-  }
-
-  if (isNaN(date.getTime())) {
-    console.error("Date parsing failed:", timestamp);
-    return "Invalid date";
-  }
+  const date = ts > 1e12 ? new Date(ts) : new Date(ts * 1000);
+  if (Number.isNaN(date.getTime())) return "—";
 
   return date.toLocaleString("en-US", {
     year: "numeric",
-    month: "long",
+    month: "short",
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-    second: "2-digit",
   });
 }
-export {query,formatDate}
 
+/**
+ * Escape HTML to prevent XSS when rendering user content.
+ * @param {string} str
+ * @returns {string}
+ */
+export function escapeHtml(str) {
+  if (str == null) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
+/**
+ * Generate a cryptographically stronger random alphanumeric string.
+ * @param {number} length
+ * @returns {string}
+ */
+export function randomId(length = 16) {
+  const chars =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes);
+  let result = "";
+  for (let i = 0; i < length; i++) {
+    result += chars[bytes[i] % chars.length];
+  }
+  return result;
+}
+
+/**
+ * Parse cookie header safely.
+ * @param {import('express').Request} req
+ * @param {string} name
+ * @returns {string|undefined}
+ */
+export function getCookie(req, name) {
+  const header = req.headers.cookie;
+  if (!header) return undefined;
+  const parts = header.split(";").map((c) => c.trim());
+  for (const part of parts) {
+    const eq = part.indexOf("=");
+    if (eq === -1) continue;
+    if (part.slice(0, eq) === name) {
+      return decodeURIComponent(part.slice(eq + 1));
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Build Set-Cookie value for session.
+ * @param {string} name
+ * @param {string} value
+ * @param {{ maxAge?: number, clear?: boolean }} [opts]
+ * @returns {string}
+ */
+export function buildSessionCookie(name, value, opts = {}) {
+  const maxAge = opts.maxAge ?? (Number(process.env.SESSION_MAX_AGE) || 604800);
+  const secure =
+    process.env.COOKIE_SECURE === "true" ||
+    process.env.NODE_ENV === "production";
+  const parts = [
+    `${name}=${opts.clear ? "" : encodeURIComponent(value)}`,
+    "Path=/",
+    "HttpOnly",
+    "SameSite=Lax",
+    `Max-Age=${opts.clear ? 0 : maxAge}`,
+  ];
+  if (secure) parts.push("Secure");
+  return parts.join("; ");
+}
+
+export async function closePool() {
+  await pool.end();
+}

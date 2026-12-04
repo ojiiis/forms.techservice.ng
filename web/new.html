@@ -30,7 +30,7 @@
                     <li class="user-dropdown">
                         <a href="/settings">Welcome, <b><var>user</var></b></a>
                     </li>
-                    <li><a href="/app/logout" class="btn btn-primary btn-sm">Logout</a></li>
+                    <li><a href="/logout" class="btn btn-primary btn-sm">Logout</a></li>
                 </ul>
             </nav>
             <button id="mobile-menu-toggle" aria-label="Toggle navigation menu">
@@ -135,7 +135,7 @@
                 alert('Form creation successful! Redirecting to dashboard...');
                 window.location.href = '/forms';
             }else{
-                alert('Form creation failed: ' + data.message);
+                alert('Form creation failed: ' + ((data.data && data.data.message) || data.message || 'Unknown error'));
             }
         }).catch(err=>{
             alert('An error occurred: ' + err.message);

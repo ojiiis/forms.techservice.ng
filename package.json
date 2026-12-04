@@ -1,28 +1,34 @@
 {
   "name": "forms.techservice.ng",
-  "version": "1.0.0",
+  "version": "2.0.0",
+  "description": "FormFlow API - Collect form submissions without a backend",
   "main": "index.js",
-  "type":"module",
+  "type": "module",
   "scripts": {
-    "dev": "nodemon index.js",
+    "start": "node index.js",
+    "dev": "node --watch index.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ojiiis/forms.techservice.ng.git"
   },
-  "author": "",
+  "author": "Tech Service Nigeria",
   "license": "ISC",
   "bugs": {
     "url": "https://github.com/ojiiis/forms.techservice.ng/issues"
   },
-  "homepage": "https://github.com/ojiiis/forms.techservice.ng#readme",
-  "description": "",
+  "homepage": "https://forms.techservice.ng",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "dependencies": {
+    "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "express": "^5.1.0",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
     "mysql2": "^3.15.3",
-    "nodemon": "^3.1.14",
     "ojs-loader": "^1.0.7"
   }
 }

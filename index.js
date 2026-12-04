@@ -1,281 +1,678 @@
 import express from "express";
-import { ojs } from "ojs-loader";
-import {query,formatDate} from "./func.js";
 import cors from "cors";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
+import bcrypt from "bcryptjs";
+import { ojs } from "ojs-loader";
+import {
+  query,
+  formatDate,
+  escapeHtml,
+  randomId,
+  getCookie,
+  buildSessionCookie,
+  closePool,
+} from "./func.js";
 
-let user_id; //= "hJk89LsjxyP67";
-function getCookie(req,name) {
-  //console.log(req.headers.cookie, "cookie header");
-  const value = `; ${req.headers.cookie}`;
-  const parts = value.split(`; ${name}=`);
-  if (parts.length === 2) return parts.pop().split(';').shift();
+// Load .env when present (Node 20+)
+try {
+  process.loadEnvFile();
+} catch {
+  // optional in production if env is injected by process manager
 }
+
+const PORT = Number(process.env.PORT) || 3000;
+const BASE_URL = (process.env.BASE_URL || `http://localhost:${PORT}`).replace(
+  /\/$/,
+  ""
+);
+const BCRYPT_ROUNDS = 12;
+const MAX_BODY = "256kb";
+const MAX_FORM_LABEL = 100;
+const MAX_SUCCESS_MSG = 200;
+const MAX_SUBMISSION_KEYS = 50;
+const MAX_FIELD_LENGTH = 5000;
+
 const app = express();
-app.use(cors());
-app.use(express.json());
-app.use(express.static("public"));
-app.use((req,res,next)=>{
-  // console.log(getCookie(req,"uid"));
-    user_id = getCookie(req,"uid");
-    next();
+
+// ── Security & middleware ──────────────────────────────────────────
+app.set("trust proxy", 1);
+app.use(
+  helmet({
+    contentSecurityPolicy: false, // templates load CDN assets; tighten later if needed
+    crossOriginEmbedderPolicy: false,
+  })
+);
+
+const corsOrigins = (process.env.CORS_ORIGINS || "")
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
+
+app.use(
+  cors({
+    origin: corsOrigins.length
+      ? corsOrigins
+      : true, // allow embeds from any origin for public form API
+    credentials: true,
+  })
+);
+
+app.use(express.json({ limit: MAX_BODY }));
+app.use(express.urlencoded({ extended: false, limit: MAX_BODY }));
+app.use(express.static("public", { maxAge: "1d", etag: true }));
+
+// Rate limits
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { status: false, data: { message: "Too many attempts. Try again later." } },
 });
 
-app.get("/.well-known/acme-challenge/79NIalHEMm0YZFFPWmnl1uoTx5hkkbJAhTXvpoEgO5Y",(req,res)=>{
-  res.end("79NIalHEMm0YZFFPWmnl1uoTx5hkkbJAhTXvpoEgO5Y.Gr4Oc50vxgPq01-CP7aUQVMkOMJDFd_7-zr-e7TNA1g");
+const submitLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { status: false, data: { message: "Rate limit exceeded." } },
 });
-app.get("/docs/api-reference",(req,res)=>{
-  //res.end(ojs.get("docs.html"));
-  res.end("");
+
+// ── Helpers ────────────────────────────────────────────────────────
+function json(res, statusCode, payload) {
+  res.status(statusCode).type("json").end(JSON.stringify(payload));
+}
+
+function ok(res, data = {}) {
+  json(res, 200, { status: true, data });
+}
+
+function fail(res, message, statusCode = 400) {
+  json(res, statusCode, { status: false, data: { message } });
+}
+
+async function getUserByUid(uid) {
+  if (!uid) return null;
+  const rows = await query(
+    "SELECT id, email, fullname, uid, public_key, status FROM `users` WHERE `uid` = ? AND `status` = 'active' LIMIT 1",
+    [uid]
+  );
+  return rows[0] || null;
+}
+
+async function getPublicKey(uid) {
+  const user = await getUserByUid(uid);
+  return user?.public_key || null;
+}
+
+/** Auth middleware: attaches req.user or redirects / fails */
+async function requireAuth(req, res, next) {
+  try {
+    const uid = getCookie(req, "uid");
+    const user = await getUserByUid(uid);
+    if (!user) {
+      if (req.path.startsWith("/api/") || req.method !== "GET") {
+        return fail(res, "Authentication required", 401);
+      }
+      return res.redirect("/auth");
+    }
+    req.user = user;
+    next();
+  } catch (err) {
+    next(err);
+  }
+}
+
+function sanitizeSubmissionBody(body) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return null;
+  }
+  const keys = Object.keys(body);
+  if (keys.length === 0 || keys.length > MAX_SUBMISSION_KEYS) return null;
+  const clean = {};
+  for (const key of keys) {
+    const k = String(key).slice(0, 100);
+    let v = body[key];
+    if (v == null) v = "";
+    else if (typeof v === "object") v = JSON.stringify(v);
+    else v = String(v);
+    if (v.length > MAX_FIELD_LENGTH) v = v.slice(0, MAX_FIELD_LENGTH);
+    clean[k] = v;
+  }
+  return clean;
+}
+
+// ── Public routes ──────────────────────────────────────────────────
+app.get("/health", async (_req, res) => {
+  try {
+    await query("SELECT 1");
+    ok(res, { healthy: true, time: Date.now() });
+  } catch {
+    json(res, 503, { status: false, data: { message: "Database unavailable" } });
+  }
 });
-app.get("/logout",(req,res)=>{
-  res.header("Set-Cookie",`uid=; Path=/; HttpOnly`);
+
+app.get("/", (_req, res) => {
+  res.end(ojs.get("web/index.html"));
+});
+
+app.get("/auth", (req, res) => {
+  const uid = getCookie(req, "uid");
+  if (uid) return res.redirect("/dashboard");
+  res.end(ojs.get("web/auth.html"));
+});
+
+app.get("/logout", (req, res) => {
+  res.setHeader("Set-Cookie", buildSessionCookie("uid", "", { clear: true }));
   res.redirect("/");
 });
 
-app.get("/",(req,res)=>{
-res.end(ojs.get("index.html"));
-});
+// Embed script for third-party sites
+app.get("/script/:form_id", async (req, res) => {
+  const formId = String(req.params.form_id || "").replace(/[^a-zA-Z0-9]/g, "");
+  if (!formId) return res.status(400).type("text").end("// invalid form id");
 
-const getUser = async(user_id)=>{
-   let user = await query("SELECT * FROM `users` WHERE `uid`=? ",[user_id]);
-   return user[0];
-}
-const public_key = async(user_id)=>{
-   let pubKey = await query("SELECT `public_key` FROM `users` WHERE `uid`=? ",[user_id]);
-  return pubKey[0]?.public_key;
-}
-function random(length) {
-    const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-    let result = '';
-
-    for (let i = 0; i < length; i++) {
-        const randomIndex = Math.floor(Math.random() * characters.length);
-        result += characters[randomIndex];
-    }
-
-    return result;
-}
-
-app.get("/dashboard",async(req,res)=>{
-    let [pubKey,user] = await Promise.all([public_key(user_id),getUser(user_id)]);
-   let [his,forms] = await Promise.all([
-      query("SELECT (select count(*) as total from form_submission WHERE owner_id=?) AS submission, ( select count(*) as total from forms where status='active' and owner_id=? ) as active;",[pubKey,pubKey]),
-      query("select * from form_submission where owner_id=? ORDER by id DESC limit 2",[pubKey])
-   ]);
-   const {submission,active} = his[0];
-   for(let i in forms){
-     let data = JSON.parse(forms[i].data);
-     forms[i].data = [];
-    for(let v in data){
-      forms[i].data.push(data[v])
-    }
-   forms[i].data = forms[i].data.join(", ").slice(0,100);
-    forms[i].date = formatDate(forms[i].date);
-   }
-  //  console.log(his,forms)
-res.end(ojs.get("dashboard.html",{forms,submission,active,user:user.fullname,key:user.public_key}));
-});
-app.get("/submissions",async(req,res)=>{
- let [pubKey,user] = await Promise.all([public_key(user_id),getUser(user_id)]);
- let forms = await query("SELECT q1.`id`, q1.`form_id`, q1.`data`, q1.`view`, q1.`date`,q2.form_label FROM `form_submission` q1 INNER JOIN `forms` q2 on q1.`form_id`=q2.`form_id` AND q1.owner_id=? ORDER by id DESC",[pubKey]);
-  for(let i in forms){
-    let d = JSON.parse(forms[i].data);
-   let data= [];
-    for(let i in d){
-        data.push(d[i]);
-    }
-    forms[i].data = data;
-    forms[i].firstData = data[0];
-    forms[i].date = formatDate(forms[i].date);
-    forms[i].secoundData = data[1];
+  const rows = await query(
+    "SELECT form_id FROM `forms` WHERE `form_id` = ? AND `status` = 'active' LIMIT 1",
+    [formId]
+  );
+  if (!rows.length) {
+    return res.status(404).type("text").end("// form not found");
   }
-  
- res.end(ojs.get("submission.html",{user:user.fullname,forms,total_forms:forms.length}));
+
+  const endpoint = `${BASE_URL}/api/push_form/${formId}`;
+  const script = `
+(function(){
+  function bind(){
+    document.querySelectorAll("form[tech-service-form]").forEach(function(v){
+      if(v.__tsBound) return;
+      v.__tsBound = true;
+      v.addEventListener("submit", async function(e){
+        e.preventDefault();
+        var data = Object.fromEntries(new FormData(v));
+        try {
+          var run = await fetch(${JSON.stringify(endpoint)}, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data)
+          }).then(function(r){ return r.json(); });
+          if(run && run.status){
+            alert((run.data && run.data.message) || "Submitted");
+            if(run.data && run.data.redirect){
+              setTimeout(function(){ window.location = run.data.redirect; }, 1500);
+            }
+            v.reset();
+          } else {
+            alert((run && run.data && run.data.message) || "Submission failed");
+          }
+        } catch(err){
+          console.error(err);
+          alert("Network error. Please try again.");
+        }
+      });
+    });
+  }
+  if(document.readyState === "loading"){
+    document.addEventListener("DOMContentLoaded", bind);
+  } else {
+    bind();
+  }
+})();
+`.trim();
+
+  res
+    .type("application/javascript")
+    .set("Cache-Control", "public, max-age=300")
+    .end(script);
 });
 
-app.get("/submissions/:form_id",async(req,res)=>{
- const form_id = req.params.form_id;
- let [pubKey,user] = await Promise.all([public_key(user_id),getUser(user_id)]);
- let forms = await query("SELECT q1.`id`, q1.`form_id`, q1.`data`, q1.`view`, q1.`date`,q2.form_label FROM `form_submission` q1 INNER JOIN `forms` q2 on q1.`form_id`=q2.`form_id` AND q1.owner_id=? WHERE `q1`.`form_id`=? ORDER by id DESC",[pubKey,form_id]);
-  for(let i in forms){
-    let d = JSON.parse(forms[i].data);
-   let data= [];
-    for(let i in d){
-        data.push(d[i]);
+// ── Auth API ───────────────────────────────────────────────────────
+app.post("/signin", authLimiter, async (req, res, next) => {
+  try {
+    const email = String(req.body?.email || "")
+      .trim()
+      .toLowerCase();
+    const password = String(req.body?.password || "");
+
+    if (!email || !password) {
+      return fail(res, "Email and password are required");
     }
-    forms[i].data = data;
-    forms[i].firstData = data[0];
-    forms[i].date = formatDate(forms[i].date);
-    forms[i].secoundData = data[1];
+
+    const rows = await query(
+      "SELECT * FROM `users` WHERE `email` = ? AND `status` = 'active' LIMIT 1",
+      [email]
+    );
+    const user = rows[0];
+    if (!user || !user.password) {
+      return fail(res, "Invalid email or password", 401);
+    }
+
+    const match = await bcrypt.compare(password, user.password);
+    if (!match) {
+      // Support legacy plaintext once, then upgrade hash
+      if (user.password === password) {
+        const hash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+        await query("UPDATE `users` SET `password` = ? WHERE `id` = ?", [
+          hash,
+          user.id,
+        ]);
+      } else {
+        return fail(res, "Invalid email or password", 401);
+      }
+    }
+
+    res.setHeader(
+      "Set-Cookie",
+      buildSessionCookie("uid", user.uid)
+    );
+    ok(res, { message: "Login successful", redirect: "/dashboard" });
+  } catch (err) {
+    next(err);
   }
- 
- res.end(ojs.get("submission.html",{user:user.fullname,forms,total_forms:forms.length}));
 });
-app.get("/submissions/view/:form_uid",async(req,res)=>{
-   let [pubKey,user] = await Promise.all([public_key(user_id),getUser(user_id)]);
-  const form_uid= req.params.form_uid;
-  let f = await query("SELECT * FROM `form_submission` WHERE id=? AND owner_id=?",[form_uid,pubKey]);
-   const data = JSON.parse(f[0].data);
- let r = `<table>
-  <tr>
-    <th>Key</th>
-    <th>Value</th>
-  </tr>`;
-    
-for (let i in data) {
-  r += `<tr>
-    <td>${i}</td>
-    <td>${data[i]}</td>
-  </tr>`;
+
+app.post("/signup", authLimiter, async (req, res, next) => {
+  try {
+    const email = String(req.body?.email || "")
+      .trim()
+      .toLowerCase();
+    const password = String(req.body?.password || "");
+    const fullname = String(req.body?.fullname || req.body?.fullName || "").trim();
+
+    if (!email || !password || !fullname) {
+      return fail(res, "Name, email and password are required");
+    }
+    if (password.length < 8) {
+      return fail(res, "Password must be at least 8 characters");
+    }
+    if (fullname.length > 200 || email.length > 320) {
+      return fail(res, "Invalid input length");
+    }
+
+    const existing = await query(
+      "SELECT id FROM `users` WHERE `email` = ? LIMIT 1",
+      [email]
+    );
+    if (existing.length) {
+      return fail(res, "Email already exists");
+    }
+
+    const uid = randomId(20);
+    const publicKey = randomId(24);
+    const hash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+    const now = Math.floor(Date.now() / 1000);
+
+    await query(
+      "INSERT INTO `users` (`uid`, `email`, `password`, `fullname`, `public_key`, `date`, `status`) VALUES (?,?,?,?,?,?,?)",
+      [uid, email, hash, fullname, publicKey, String(now), "active"]
+    );
+
+    res.setHeader("Set-Cookie", buildSessionCookie("uid", uid));
+    ok(res, { message: "Signup successful", redirect: "/dashboard" });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ── Protected dashboard routes ─────────────────────────────────────
+app.get("/dashboard", requireAuth, async (req, res, next) => {
+  try {
+    const pubKey = req.user.public_key;
+    const [statsRows, recent] = await Promise.all([
+      query(
+        `SELECT
+          (SELECT COUNT(*) FROM form_submission WHERE owner_id = ?) AS submission,
+          (SELECT COUNT(*) FROM forms WHERE status = 'active' AND owner_id = ?) AS active`,
+        [pubKey, pubKey]
+      ),
+      query(
+        "SELECT form_id, data, date FROM form_submission WHERE owner_id = ? ORDER BY id DESC LIMIT 5",
+        [pubKey]
+      ),
+    ]);
+
+    const { submission, active } = statsRows[0] || {
+      submission: 0,
+      active: 0,
+    };
+
+    const forms = recent.map((row) => {
+      let preview = "";
+      try {
+        const data = JSON.parse(row.data);
+        preview = Object.values(data).join(", ").slice(0, 100);
+      } catch {
+        preview = "";
+      }
+      return {
+        form_id: escapeHtml(row.form_id),
+        data: escapeHtml(preview),
+        date: formatDate(row.date),
+      };
+    });
+
+    res.end(
+      ojs.get("web/dashboard.html", {
+        forms,
+        submission,
+        active,
+        user: escapeHtml(req.user.fullname),
+        key: escapeHtml(req.user.public_key),
+      })
+    );
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.get("/submissions", requireAuth, async (req, res, next) => {
+  try {
+    await renderSubmissions(req, res, null);
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.get("/submissions/:form_id", requireAuth, async (req, res, next) => {
+  try {
+    const formId = String(req.params.form_id || "").replace(/[^a-zA-Z0-9]/g, "");
+    await renderSubmissions(req, res, formId || null);
+  } catch (err) {
+    next(err);
+  }
+});
+
+async function renderSubmissions(req, res, formId) {
+  const pubKey = req.user.public_key;
+  let forms;
+  if (formId) {
+    forms = await query(
+      `SELECT q1.id, q1.form_id, q1.data, q1.view, q1.date, q2.form_label
+       FROM form_submission q1
+       INNER JOIN forms q2 ON q1.form_id = q2.form_id
+       WHERE q1.owner_id = ? AND q1.form_id = ?
+       ORDER BY q1.id DESC
+       LIMIT 500`,
+      [pubKey, formId]
+    );
+  } else {
+    forms = await query(
+      `SELECT q1.id, q1.form_id, q1.data, q1.view, q1.date, q2.form_label
+       FROM form_submission q1
+       INNER JOIN forms q2 ON q1.form_id = q2.form_id
+       WHERE q1.owner_id = ?
+       ORDER BY q1.id DESC
+       LIMIT 500`,
+      [pubKey]
+    );
+  }
+
+  const rows = forms.map((row) => {
+    let values = [];
+    try {
+      values = Object.values(JSON.parse(row.data));
+    } catch {
+      values = [];
+    }
+    return {
+      id: row.id,
+      form_id: escapeHtml(row.form_id),
+      form_label: escapeHtml(row.form_label),
+      firstData: escapeHtml(values[0] ?? "—"),
+      secoundData: escapeHtml(values[1] ?? "—"),
+      date: formatDate(row.date),
+      data: values.map(escapeHtml),
+    };
+  });
+
+  res.end(
+    ojs.get("web/submission.html", {
+      user: escapeHtml(req.user.fullname),
+      forms: rows,
+      total_forms: rows.length,
+    })
+  );
 }
 
-r += `</table>`;
+app.get("/submissions/view/:id", requireAuth, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1) {
+      return res.redirect("/submissions");
+    }
 
-res.end(ojs.get("view.html", { data: r ,user:user.fullname}));
-});
-app.get("/forms",async(req,res)=>{
-    let [pubKey,user] = await Promise.all([public_key(user_id),getUser(user_id)]);
- let forms = await query("SELECT * FROM `forms` WHERE `owner_id`=?",[pubKey]);
-  
- for(let i in forms){
-    let ts = await query("SELECT * FROM `form_submission` WHERE `owner_id`=? AND form_id=? ",[pubKey,forms[i].form_id]);
-    forms[i].last_received = formatDate(forms[i].last_active);
-    forms[i].total_received = ts.length;
+    const rows = await query(
+      "SELECT * FROM form_submission WHERE id = ? AND owner_id = ? LIMIT 1",
+      [id, req.user.public_key]
+    );
+    if (!rows.length) {
+      return res.redirect("/submissions");
+    }
+
+    let data = {};
+    try {
+      data = JSON.parse(rows[0].data);
+    } catch {
+      data = { raw: rows[0].data };
+    }
+
+    let table = `<table class="table"><tr><th>Key</th><th>Value</th></tr>`;
+    for (const [k, v] of Object.entries(data)) {
+      table += `<tr><td>${escapeHtml(k)}</td><td>${escapeHtml(v)}</td></tr>`;
+    }
+    table += `</table>`;
+
+    // mark viewed
+    await query("UPDATE form_submission SET `view` = 1 WHERE id = ?", [id]);
+
+    res.end(
+      ojs.get("web/view.html", {
+        data: table,
+        user: escapeHtml(req.user.fullname),
+      })
+    );
+  } catch (err) {
+    next(err);
   }
-  
-  res.end(ojs.get("forms.html",{forms,user:user.fullname}));
 });
 
-app.get("/new",async (req,res)=>{
-let [pubKey,user] = await Promise.all([public_key(user_id),getUser(user_id)]);
-res.end(ojs.get("new.html",{user:user.fullname}));
+app.get("/forms", requireAuth, async (req, res, next) => {
+  try {
+    const pubKey = req.user.public_key;
+    const forms = await query(
+      "SELECT * FROM forms WHERE owner_id = ? ORDER BY id DESC",
+      [pubKey]
+    );
+
+    const enriched = [];
+    for (const f of forms) {
+      const countRows = await query(
+        "SELECT COUNT(*) AS c FROM form_submission WHERE owner_id = ? AND form_id = ?",
+        [pubKey, f.form_id]
+      );
+      enriched.push({
+        form_id: escapeHtml(f.form_id),
+        form_label: escapeHtml(f.form_label),
+        status: f.status,
+        total_received: countRows[0]?.c ?? 0,
+        last_received: formatDate(f.last_active),
+      });
+    }
+
+    res.end(
+      ojs.get("web/forms.html", {
+        forms: enriched,
+        user: escapeHtml(req.user.fullname),
+      })
+    );
+  } catch (err) {
+    next(err);
+  }
 });
 
-app.get("/auth",(req,res)=>{
-res.end(ojs.get("auth.html"));
-});
-app.get("/script/:form_id",(req,res)=>{
-    let form_id = req.params.form_id;
-    let script = `
-       [...document.getElementsByTagName("form")].forEach((v)=>{
-         let a = v.getAttribute("tech-service-form");
-           if(a && a != ""){
-             v.onsubmit = async function(e){e.preventDefault();await window.tech_service_form(v)}
-           }
-        });
-        window.tech_service_form = async (v)=>{
-            let data = Object.fromEntries(new FormData(v));
-            
-           let run = await fetch("https://forms.techservice.ng/api/push_form/${form_id}",{method:"POST",headers:{
-          // let run = await fetch("http://localhost:3000/api/push_form/${form_id}",{method:"POST",headers:{
-            "Content-Type":"application/json"
-            },body:JSON.stringify(data)}).then(r=>r.json()).catch(e=>console.error(e));
-            if(run.status)alert(run.data.message);
-            if(run.data.redirect)setTimeout(()=>window.location=run.data.redirect,2000);
-           v.reset();  
-        }
-    `;
-    
-res.end(script);
+app.get("/new", requireAuth, async (req, res, next) => {
+  try {
+    res.end(
+      ojs.get("web/new.html", {
+        user: escapeHtml(req.user.fullname),
+        base_url: BASE_URL,
+      })
+    );
+  } catch (err) {
+    next(err);
+  }
 });
 
-app.post("/signin",async(req,res)=>{
-     
-      let {email, password} = req.body;
-      let user = await query("SELECT * FROM `users` WHERE `email`=? AND `password`=? ",[email,password]);  
-      if(user.length == 0){
-        let response = {
-          status:false,
-          data:{
-            message:"Invalid email or password"
-          }
-        }
-        res.end(JSON.stringify(response));
-      }else{
-        res.header("Set-Cookie",`uid=${user[0].uid}; Path=/; HttpOnly`);
-       // user_id = user[0].uid;  
-        let response = {
-          status:true,
-          data:{
-            message:"Login successful",
-            redirect:"/dashboard"
-          }
-        }
-        res.end(JSON.stringify(response));
+app.post("/new", requireAuth, async (req, res, next) => {
+  try {
+    const formName = String(req.body?.formName || "").trim();
+    const responseMessage = String(
+      req.body?.responseMessage ||
+        "Your form has been submitted successfully."
+    ).trim();
+    let redirectUrl = String(req.body?.redirectUrl || "").trim();
+
+    if (!formName || formName.length > MAX_FORM_LABEL) {
+      return fail(res, "Form label is required (max 100 characters)");
+    }
+    if (responseMessage.length > MAX_SUCCESS_MSG) {
+      return fail(res, "Success message is too long");
+    }
+    if (redirectUrl && !/^https?:\/\//i.test(redirectUrl)) {
+      return fail(res, "Redirect URL must start with http:// or https://");
+    }
+    if (!redirectUrl) redirectUrl = null;
+
+    const formId = randomId(10);
+    const now = Math.floor(Date.now() / 1000);
+
+    await query(
+      `INSERT INTO forms
+        (owner_id, form_id, form_label, last_active, redirect_url, success_message, date, status)
+       VALUES (?,?,?,?,?,?,?,?)`,
+      [
+        req.user.public_key,
+        formId,
+        formName,
+        String(now),
+        redirectUrl,
+        responseMessage || "Your form has been submitted successfully.",
+        String(now),
+        "active",
+      ]
+    );
+
+    ok(res, {
+      message: "Form created",
+      form_id: formId,
+      redirect: "/forms",
+      script_url: `${BASE_URL}/script/${formId}`,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ── Public form submission API ─────────────────────────────────────
+app.post(
+  "/api/push_form/:form_id",
+  submitLimiter,
+  async (req, res, next) => {
+    try {
+      const formId = String(req.params.form_id || "").replace(
+        /[^a-zA-Z0-9]/g,
+        ""
+      );
+      if (!formId) return fail(res, "Invalid form id");
+
+      const data = sanitizeSubmissionBody(req.body);
+      if (!data) {
+        return fail(res, "Invalid or empty form data");
       }
-});
-app.post("/signup",async(req,res)=>{
-      let {email, password,fullname} = req.body;
-      let check = await query("SELECT * FROM `users` WHERE `email`=? ",[email]);
-      if(check.length > 0){
-        let response = {
-          status:false,
-          data:{
-            message:"Email already exists"
-          }
-        }
-        res.end(JSON.stringify(response));
-      }else{
-        let uid = random(20);
-        let pubKey = random(30);
-        await query("INSERT INTO `users`(`uid`, `email`, `password`, `fullname`, `public_key`,`date`) VALUES (?,?,?,?,?,?)",[uid,email,password,fullname,pubKey,Math.floor(Date.now()/1000)]);
-        res.header("Set-Cookie",`uid=${uid}; Path=/; HttpOnly`);
-       // user_id = uid;
-        let response = {
-          status:true,
-          data:{
-            message:"Signup successful",
-            redirect:"/dashboard"
-          }
-        }
-        res.end(JSON.stringify(response));
-      }   
-});
-app.post("/new",async(req,res)=>{
 
-     let {formName, responseMessage,redirectUrl} = req.body;
-     let pubKey = await public_key(user_id);
-     let form_id = random(10);
-    query("INSERT INTO `forms`(`owner_id`, `form_id`, `form_label`, `last_active`, `redirect_url`, `success_message`, `date`) VALUES (?,?,?,?,?,?,?)",[pubKey,form_id,formName,Math.floor(Date.now()/1000),redirectUrl,responseMessage,Math.floor(Date.now()/1000)]);
-      let response = {
-        status:true,
-        data:{
-          message:"form created",
-          redirect:"/dashboard",
-        }
+      const forms = await query(
+        "SELECT owner_id, success_message, redirect_url, status FROM forms WHERE form_id = ? LIMIT 1",
+        [formId]
+      );
+      if (!forms.length || forms[0].status !== "active") {
+        return fail(res, "Form not found or inactive", 404);
       }
-      res.end(JSON.stringify(response));
-});
-app.post("/api/push_form/:form_id",async(req,res)=>{
-      let [form_id,data] = [req.params.form_id,req.body];
-       let pubKey;
-      let getPk = await query("SELECT `owner_id` FROM `forms` WHERE `form_id`=? ",[form_id]);
-      if(getPk.length > 0){
-         pubKey = getPk[0].owner_id;
-      }else{
-         pubKey = null;
-      }
-      console.log(getPk[0].owner_id);
-      console.log(form_id,data,pubKey);
-      // let pubKey = await public_key(user_id);
-      let [message,__,_] = await Promise.all([
-         query("SELECT success_message,redirect_url FROM `forms` WHERE `form_id`=? ",[form_id]),
-         query("INSERT INTO `form_submission`(`form_id`,`owner_id`, `data`, `date`) VALUES (?,?,?,?)",[form_id,pubKey,JSON.stringify(data),Math.floor(Date.now()/1000)]),
-         query("UPDATE `forms` set `last_active`=? WHERE `form_id`=?",[Math.floor(Date.now()/1000),form_id])
+
+      const form = forms[0];
+      const now = Math.floor(Date.now() / 1000);
+
+      await Promise.all([
+        query(
+          "INSERT INTO form_submission (form_id, owner_id, data, date, `view`) VALUES (?,?,?,?,0)",
+          [formId, form.owner_id, JSON.stringify(data), String(now)]
+        ),
+        query("UPDATE forms SET last_active = ? WHERE form_id = ?", [
+          String(now),
+          formId,
+        ]),
       ]);
-     // console.log(form_id,data);
-      let response = {
-        status:true,
-        data:{
-          message:message[0].success_message,
-          redirect:message[0].redirect_url,
-        }
-      }
-      res.end(JSON.stringify(response));
+
+      ok(res, {
+        message:
+          form.success_message ||
+          "Your form has been submitted successfully.",
+        redirect: form.redirect_url || null,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// Optional docs stub
+app.get("/docs/api-reference", (_req, res) => {
+  res
+    .type("html")
+    .end(
+      `<!DOCTYPE html><html><head><title>API Docs</title></head><body style="font-family:system-ui;max-width:720px;margin:2rem auto;padding:0 1rem">
+      <h1>FormFlow API</h1>
+      <h2>Embed script</h2>
+      <pre>&lt;script src="${BASE_URL}/script/YOUR_FORM_ID"&gt;&lt;/script&gt;</pre>
+      <p>Add attribute <code>tech-service-form</code> to your form element.</p>
+      <h2>POST /api/push_form/:form_id</h2>
+      <p>JSON body of field name → value pairs. Returns <code>{ status, data: { message, redirect } }</code>.</p>
+      <p><a href="/">← Home</a></p>
+      </body></html>`
+    );
 });
 
-app.get("/test",(req,res)=>{
-
+// ── Errors ─────────────────────────────────────────────────────────
+app.use((err, _req, res, _next) => {
+  console.error("[error]", err);
+  if (res.headersSent) return;
+  json(res, 500, {
+    status: false,
+    data: { message: "Internal server error" },
+  });
 });
 
-app.listen(3000,()=>console.log(`http://localhost:3000`));
+app.use((_req, res) => {
+  res.status(404).type("text").end("Not found");
+});
+
+// ── Start ──────────────────────────────────────────────────────────
+const server = app.listen(PORT, () => {
+  console.log(`FormFlow listening on ${BASE_URL} (port ${PORT})`);
+});
+
+async function shutdown(signal) {
+  console.log(`${signal} received, shutting down…`);
+  server.close(async () => {
+    try {
+      await closePool();
+    } catch (e) {
+      console.error(e);
+    }
+    process.exit(0);
+  });
+  setTimeout(() => process.exit(1), 10000).unref();
+}
+
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));
