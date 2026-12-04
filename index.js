@@ -28,7 +28,7 @@ try {
 }
 
 const PORT = Number(process.env.PORT) || 3000;
-const BASE_URL = (process.env.BASE_URL || `http://localhost:${PORT}`).replace(
+const BASE_URL = (process.env.BASE_URL || `https://forms.techservice.ng`).replace(
   /\/$/,
   ""
 );
@@ -44,10 +44,15 @@ const app = express();
 
 // ── Security & middleware ──────────────────────────────────────────
 app.set("trust proxy", 1);
+// Embed script + public API must be loadable/callable from any third-party origin.
+// Helmet v7+ defaults Cross-Origin-Resource-Policy to "same-origin", which causes
+// ERR_BLOCKED_BY_RESPONSE.NotSameOrigin when sites load /script/:form_id.
 app.use(
   helmet({
     contentSecurityPolicy: false,
     crossOriginEmbedderPolicy: false,
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+    crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
   })
 );
 
@@ -56,6 +61,7 @@ const corsOrigins = (process.env.CORS_ORIGINS || "")
   .map((s) => s.trim())
   .filter(Boolean);
 
+// Dashboard/auth can use credentials; public embed uses any origin (handled below).
 app.use(
   cors({
     origin: corsOrigins.length ? corsOrigins : true,
@@ -208,19 +214,8 @@ app.get("/logout", (req, res) => {
 });
 
 // Embed script for third-party sites
-app.get("/script/:form_id", async (req, res) => {
-  const formId = String(req.params.form_id || "").replace(/[^a-zA-Z0-9]/g, "");
-  if (!formId) return res.status(400).type("text").end("// invalid form id");
-
-  const rows = await query(
-    "SELECT form_id FROM `forms` WHERE `form_id` = ? AND `status` = 'active' LIMIT 1",
-    [formId]
-  );
-  if (!rows.length) {
-    return res.status(404).type("text").end("// form not found");
-  }
-
-  const endpoint = `${BASE_URL}/api/push_form/${formId}`;
+app.get("/script", async (req, res) => {
+  const endpoint = `${BASE_URL}/api/push_form/`;
   const script = `
 (function(){
   function bind(){
@@ -230,8 +225,9 @@ app.get("/script/:form_id", async (req, res) => {
       v.addEventListener("submit", async function(e){
         e.preventDefault();
         var data = Object.fromEntries(new FormData(v));
+        let tsfattr = v.getAttribute("tsf");
         try {
-          var run = await fetch(${JSON.stringify(endpoint)}, {
+          var run = await fetch(${JSON.stringify(endpoint)+tsfattr}, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(data)
@@ -260,9 +256,15 @@ app.get("/script/:form_id", async (req, res) => {
 })();
 `.trim();
 
+  // Must be embeddable from any site — override any restrictive defaults.
   res
     .type("application/javascript")
-    .set("Cache-Control", "public, max-age=300")
+    .set({
+      "Cache-Control": "public, max-age=300",
+      "Access-Control-Allow-Origin": "*",
+      "Cross-Origin-Resource-Policy": "cross-origin",
+      "X-Content-Type-Options": "nosniff",
+    })
     .end(script);
 });
 
@@ -826,9 +828,31 @@ app.post("/api/settings/password", requireAuth, async (req, res, next) => {
 });
 
 // ── Public form submission API ─────────────────────────────────────
+// Always allow any origin (no credentials) so embed scripts work on customer sites
+// even when CORS_ORIGINS is restricted for dashboard routes.
+app.options("/api/push_form/:form_id", (req, res) => {
+  res
+    .status(204)
+    .set({
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Max-Age": "86400",
+      "Cross-Origin-Resource-Policy": "cross-origin",
+    })
+    .end();
+});
+
 app.post(
   "/api/push_form/:form_id",
   submitLimiter,
+  (req, res, next) => {
+    res.set({
+      "Access-Control-Allow-Origin": "*",
+      "Cross-Origin-Resource-Policy": "cross-origin",
+    });
+    next();
+  },
   async (req, res, next) => {
     try {
       const formId = String(req.params.form_id || "").replace(
