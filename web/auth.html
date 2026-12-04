@@ -47,13 +47,16 @@
     .msg { font-size: 13px; min-height: 1.2em; color: #c00; text-align: center; }
     .msg.ok { color: #0a7; }
     .hint { font-size: 12px; color: #666; text-align: center; margin-top: 12px; }
-    a { color: #007bff; }
+    a { color: #007bff; cursor: pointer; }
+    .forgot-link { font-size: 13px; text-align: right; margin-top: -4px; }
+    .panel-title { font-size: 1rem; font-weight: 600; text-align: center; margin-bottom: 4px; }
+    .panel-sub { font-size: 13px; color: #666; text-align: center; margin-bottom: 12px; }
 </style>
 </head>
 <body>
 <div class="container">
     <div class="brand">FormFlow<span>.ng</span></div>
-    <div class="tabs">
+    <div class="tabs" id="mainTabs">
         <button type="button" id="loginTab" class="active">Login</button>
         <button type="button" id="registerTab">Register</button>
     </div>
@@ -61,6 +64,7 @@
     <form id="loginForm" class="active" novalidate>
         <input type="email" name="email" placeholder="Email" required autocomplete="email">
         <input type="password" name="password" placeholder="Password" required autocomplete="current-password">
+        <p class="forgot-link"><a id="showForgot">Forgot password?</a></p>
         <button type="submit" class="submit-btn">Login</button>
         <p class="msg" id="loginMsg"></p>
     </form>
@@ -73,7 +77,16 @@
         <p class="msg" id="registerMsg"></p>
     </form>
 
-    <p class="hint"><a href="/">← Back to home</a></p>
+    <form id="forgotForm" novalidate>
+        <p class="panel-title">Reset password</p>
+        <p class="panel-sub">Enter your account email. We’ll send a reset link if it exists.</p>
+        <input type="email" name="email" placeholder="Email" required autocomplete="email">
+        <button type="submit" class="submit-btn">Send reset link</button>
+        <p class="msg" id="forgotMsg"></p>
+        <p class="hint"><a id="backToLogin">← Back to login</a></p>
+    </form>
+
+    <p class="hint" id="homeHint"><a href="/">← Back to home</a></p>
 </div>
 
 <script>
@@ -82,16 +95,26 @@
   const registerTab = document.getElementById('registerTab');
   const loginForm = document.getElementById('loginForm');
   const registerForm = document.getElementById('registerForm');
+  const forgotForm = document.getElementById('forgotForm');
+  const mainTabs = document.getElementById('mainTabs');
+  const homeHint = document.getElementById('homeHint');
 
-  function show(tab) {
-    const isLogin = tab === 'login';
+  function show(panel) {
+    const isLogin = panel === 'login';
+    const isRegister = panel === 'register';
+    const isForgot = panel === 'forgot';
     loginTab.classList.toggle('active', isLogin);
-    registerTab.classList.toggle('active', !isLogin);
+    registerTab.classList.toggle('active', isRegister);
     loginForm.classList.toggle('active', isLogin);
-    registerForm.classList.toggle('active', !isLogin);
+    registerForm.classList.toggle('active', isRegister);
+    forgotForm.classList.toggle('active', isForgot);
+    mainTabs.style.display = isForgot ? 'none' : 'flex';
+    homeHint.style.display = isForgot ? 'none' : 'block';
   }
   loginTab.onclick = () => show('login');
   registerTab.onclick = () => show('register');
+  document.getElementById('showForgot').onclick = (e) => { e.preventDefault(); show('forgot'); };
+  document.getElementById('backToLogin').onclick = (e) => { e.preventDefault(); show('login'); };
 
   async function post(url, body, msgEl, btn) {
     msgEl.textContent = '';
@@ -109,7 +132,9 @@
       if (data.status) {
         msgEl.className = 'msg ok';
         msgEl.textContent = message;
-        window.location.href = (data.data && data.data.redirect) || '/dashboard';
+        if (data.data && data.data.redirect) {
+          window.location.href = data.data.redirect;
+        }
       } else {
         msgEl.textContent = message;
       }
@@ -137,6 +162,14 @@
       email: fd.get('email'),
       password: fd.get('password')
     }, document.getElementById('registerMsg'), registerForm.querySelector('button'));
+  };
+
+  forgotForm.onsubmit = (e) => {
+    e.preventDefault();
+    const fd = new FormData(forgotForm);
+    post('/forgot-password', {
+      email: fd.get('email')
+    }, document.getElementById('forgotMsg'), forgotForm.querySelector('button'));
   };
 })();
 </script>

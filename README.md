@@ -2,31 +2,25 @@
 
 Collect website form submissions without building your own backend.
 
-## What changed in v2 (production)
+## What changed in v2.1
 
-### Critical fixes
-- **Removed global `user_id` race condition** — concurrent requests no longer share session state. Auth uses per-request `req.user`.
-- **Password hashing** with bcrypt; one-time upgrade path for legacy plaintext passwords on login.
-- **Secure session cookies**: `HttpOnly`, `SameSite=Lax`, `Secure` in production, explicit `Max-Age`.
-- **Auth middleware** on all dashboard routes (redirect or 401).
-- **`/api/push_form` no longer crashes** when the form id is unknown.
-- **Awaited form creation INSERT** (was fire-and-forget).
-- **Signup `fullname` field** wired correctly (client previously sent an undefined variable).
-- **Client error messages** read `data.data.message` consistently.
-- **XSS mitigation** when rendering submission keys/values.
-- **Input limits** on body size, field count, and field length for submissions.
-- **Rate limiting** on auth and public submit endpoints.
-- **Helmet** security headers, structured JSON errors, graceful shutdown.
-- **`forms.html` path** corrected under `web/`.
-- **Duplicate `let data` bug** fixed in `main.js`.
-- **Database indexes / unique constraints** for email, uid, public_key, form_id.
+### Email services (Nodemailer)
+- **Forgot password** — request reset link by email, set a new password via `/reset-password`.
+- **Submission notifications** — optional email when a form receives data (toggle in Settings).
+- **Welcome email** on signup (when SMTP is configured).
+- SMTP is optional in development: without `SMTP_HOST`, messages are logged and skipped.
 
-### Ops
-- `.env.example` for configuration
-- `GET /health` for load balancers
-- `npm start` / `npm run dev` (Node `--watch`, no nodemon dependency)
-- Connection pool via `mysql2/promise`
-- Schema file: `schema.sql`
+### Profile / Settings
+- New **Settings** page (`/settings`): update full name, toggle email notifications, change password.
+- Users table fields: `email_notifications`, `reset_token`, `reset_token_expires`.
+
+### Critical fixes from v2.0
+- Removed global `user_id` race condition — auth uses per-request `req.user`.
+- Password hashing with bcrypt; one-time upgrade path for legacy plaintext passwords on login.
+- Secure session cookies: `HttpOnly`, `SameSite=Lax`, `Secure` in production.
+- Auth middleware on all dashboard routes.
+- Rate limiting on auth, forgot-password, and public submit endpoints.
+- Helmet, structured JSON errors, graceful shutdown.
 
 ## Requirements
 - Node.js **20+**
@@ -36,13 +30,25 @@ Collect website form submissions without building your own backend.
 
 ```bash
 cp .env.example .env
-# edit DB_* and BASE_URL, COOKIE_SECURE=true behind HTTPS
+# edit DB_* , BASE_URL, COOKIE_SECURE, and SMTP_* for real email
 
-mysql -u root -p < schema.sql   # or import into existing DB and run ALTERs
+mysql -u root -p < schema.sql
+# or on existing DB:
+# mysql -u root -p doksummz_form < migrate_email.sql
 
 npm install
 npm start
 ```
+
+### SMTP notes
+| Variable | Example |
+|----------|---------|
+| `SMTP_HOST` | `smtp.gmail.com` / `smtp.mailgun.org` / your provider |
+| `SMTP_PORT` | `587` (STARTTLS) or `465` (`SMTP_SECURE=true`) |
+| `SMTP_USER` / `SMTP_PASS` | Provider credentials |
+| `MAIL_FROM` | `FormFlow <noreply@yourdomain.com>` |
+
+`GET /health` includes `"mail": true|false` so you can confirm SMTP is loaded.
 
 ## Embed a form
 
@@ -60,6 +66,20 @@ npm start
 
 Or POST JSON directly to `/api/push_form/FORM_ID`.
 
+## Auth endpoints
+
+| Method | Path | Notes |
+|--------|------|--------|
+| POST | `/signin` | Login |
+| POST | `/signup` | Register |
+| POST | `/forgot-password` | `{ email }` — always returns generic success |
+| GET | `/reset-password?token=…` | Reset form |
+| POST | `/reset-password` | `{ token, password, confirm }` |
+| GET | `/settings` | Profile UI |
+| POST | `/api/settings/profile` | `{ fullname }` |
+| POST | `/api/settings/notifications` | `{ email_notifications: true\|false }` |
+| POST | `/api/settings/password` | `{ current_password, new_password, confirm_password }` |
+
 ## API response shape
 
 ```json
@@ -69,10 +89,10 @@ Or POST JSON directly to `/api/push_form/FORM_ID`.
 Errors: `{ "status": false, "data": { "message": "..." } }`
 
 ## Security notes
-- Never expose `public_key` as a secret for write access; form ids are the public submit identifiers. Treat dashboard session cookies as the real secret.
+- Never expose `public_key` as a secret for write access; form ids are the public submit identifiers.
 - Put TLS termination in front of Node (nginx, Caddy, Cloudflare).
 - Set `COOKIE_SECURE=true` and `NODE_ENV=production` in production.
-- Consider CAPTCHA / Turnstile on high-abuse forms if needed.
+- Reset tokens expire after 1 hour and are single-use.
 
 ## License
 ISC

@@ -1,6 +1,6 @@
 {
   "name": "forms.techservice.ng",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "FormFlow API - Collect form submissions without a backend",
   "main": "index.js",
   "type": "module",
@@ -29,6 +29,7 @@
     "express-rate-limit": "^7.5.0",
     "helmet": "^8.0.0",
     "mysql2": "^3.15.3",
+    "nodemailer": "^6.9.16",
     "ojs-loader": "^1.0.7"
   }
 }

@@ -13,6 +13,12 @@ import {
   buildSessionCookie,
   closePool,
 } from "./func.js";
+import {
+  sendPasswordResetEmail,
+  sendSubmissionNotification,
+  sendWelcomeEmail,
+  isMailConfigured,
+} from "./mail.js";
 
 // Load .env when present (Node 20+)
 try {
@@ -32,6 +38,7 @@ const MAX_FORM_LABEL = 100;
 const MAX_SUCCESS_MSG = 200;
 const MAX_SUBMISSION_KEYS = 50;
 const MAX_FIELD_LENGTH = 5000;
+const RESET_TOKEN_TTL_SEC = 3600; // 1 hour
 
 const app = express();
 
@@ -39,7 +46,7 @@ const app = express();
 app.set("trust proxy", 1);
 app.use(
   helmet({
-    contentSecurityPolicy: false, // templates load CDN assets; tighten later if needed
+    contentSecurityPolicy: false,
     crossOriginEmbedderPolicy: false,
   })
 );
@@ -51,9 +58,7 @@ const corsOrigins = (process.env.CORS_ORIGINS || "")
 
 app.use(
   cors({
-    origin: corsOrigins.length
-      ? corsOrigins
-      : true, // allow embeds from any origin for public form API
+    origin: corsOrigins.length ? corsOrigins : true,
     credentials: true,
   })
 );
@@ -68,7 +73,10 @@ const authLimiter = rateLimit({
   max: 30,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { status: false, data: { message: "Too many attempts. Try again later." } },
+  message: {
+    status: false,
+    data: { message: "Too many attempts. Try again later." },
+  },
 });
 
 const submitLimiter = rateLimit({
@@ -77,6 +85,17 @@ const submitLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { status: false, data: { message: "Rate limit exceeded." } },
+});
+
+const forgotLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    status: false,
+    data: { message: "Too many reset requests. Try again later." },
+  },
 });
 
 // ── Helpers ────────────────────────────────────────────────────────
@@ -104,7 +123,11 @@ function sendHtml(res, html, statusCode = 200) {
 async function getUserByUid(uid) {
   if (!uid) return null;
   const rows = await query(
-    "SELECT id, email, fullname, uid, public_key, status FROM `users` WHERE `uid` = ? AND `status` = 'active' LIMIT 1",
+    `SELECT id, email, fullname, uid, public_key, status,
+            COALESCE(email_notifications, 1) AS email_notifications
+     FROM \`users\`
+     WHERE \`uid\` = ? AND \`status\` = 'active'
+     LIMIT 1`,
     [uid]
   );
   return rows[0] || null;
@@ -156,9 +179,16 @@ function sanitizeSubmissionBody(body) {
 app.get("/health", async (_req, res) => {
   try {
     await query("SELECT 1");
-    ok(res, { healthy: true, time: Date.now() });
+    ok(res, {
+      healthy: true,
+      time: Date.now(),
+      mail: isMailConfigured(),
+    });
   } catch {
-    json(res, 503, { status: false, data: { message: "Database unavailable" } });
+    json(res, 503, {
+      status: false,
+      data: { message: "Database unavailable" },
+    });
   }
 });
 
@@ -271,10 +301,7 @@ app.post("/signin", authLimiter, async (req, res, next) => {
       }
     }
 
-    res.setHeader(
-      "Set-Cookie",
-      buildSessionCookie("uid", user.uid)
-    );
+    res.setHeader("Set-Cookie", buildSessionCookie("uid", user.uid));
     ok(res, { message: "Login successful", redirect: "/dashboard" });
   } catch (err) {
     next(err);
@@ -287,7 +314,9 @@ app.post("/signup", authLimiter, async (req, res, next) => {
       .trim()
       .toLowerCase();
     const password = String(req.body?.password || "");
-    const fullname = String(req.body?.fullname || req.body?.fullName || "").trim();
+    const fullname = String(
+      req.body?.fullname || req.body?.fullName || ""
+    ).trim();
 
     if (!email || !password || !fullname) {
       return fail(res, "Name, email and password are required");
@@ -313,12 +342,115 @@ app.post("/signup", authLimiter, async (req, res, next) => {
     const now = Math.floor(Date.now() / 1000);
 
     await query(
-      "INSERT INTO `users` (`uid`, `email`, `password`, `fullname`, `public_key`, `date`, `status`) VALUES (?,?,?,?,?,?,?)",
+      `INSERT INTO \`users\`
+        (\`uid\`, \`email\`, \`password\`, \`fullname\`, \`public_key\`, \`date\`, \`status\`, \`email_notifications\`)
+       VALUES (?,?,?,?,?,?,?,1)`,
       [uid, email, hash, fullname, publicKey, String(now), "active"]
     );
 
+    // Fire-and-forget welcome email
+    sendWelcomeEmail({ email, fullname }).catch(() => {});
+
     res.setHeader("Set-Cookie", buildSessionCookie("uid", uid));
     ok(res, { message: "Signup successful", redirect: "/dashboard" });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ── Forgot / Reset password ────────────────────────────────────────
+app.post("/forgot-password", forgotLimiter, async (req, res, next) => {
+  try {
+    const email = String(req.body?.email || "")
+      .trim()
+      .toLowerCase();
+    if (!email) {
+      return fail(res, "Email is required");
+    }
+
+    // Always return success to avoid email enumeration
+    const generic = {
+      message:
+        "If an account exists for that email, a reset link has been sent.",
+    };
+
+    const rows = await query(
+      "SELECT id, email, fullname, uid FROM `users` WHERE `email` = ? AND `status` = 'active' LIMIT 1",
+      [email]
+    );
+    if (!rows.length) {
+      return ok(res, generic);
+    }
+
+    const user = rows[0];
+    const token = randomId(48);
+    const expires = Math.floor(Date.now() / 1000) + RESET_TOKEN_TTL_SEC;
+
+    await query(
+      "UPDATE `users` SET `reset_token` = ?, `reset_token_expires` = ? WHERE `id` = ?",
+      [token, expires, user.id]
+    );
+
+    await sendPasswordResetEmail(user, token);
+
+    ok(res, generic);
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.get("/reset-password", (req, res) => {
+  const token = String(req.query?.token || "").trim();
+  sendHtml(
+    res,
+    ojs.get("web/reset-password.html", {
+      token: escapeHtml(token),
+      has_token: token ? "1" : "",
+    })
+  );
+});
+
+app.post("/reset-password", authLimiter, async (req, res, next) => {
+  try {
+    const token = String(req.body?.token || "").trim();
+    const password = String(req.body?.password || "");
+    const confirm = String(req.body?.confirm || req.body?.password2 || "");
+
+    if (!token) {
+      return fail(res, "Invalid or missing reset token");
+    }
+    if (!password || password.length < 8) {
+      return fail(res, "Password must be at least 8 characters");
+    }
+    if (password !== confirm) {
+      return fail(res, "Passwords do not match");
+    }
+
+    const now = Math.floor(Date.now() / 1000);
+    const rows = await query(
+      `SELECT id, uid FROM \`users\`
+       WHERE \`reset_token\` = ? AND \`reset_token_expires\` >= ? AND \`status\` = 'active'
+       LIMIT 1`,
+      [token, now]
+    );
+    if (!rows.length) {
+      return fail(res, "Reset link is invalid or has expired", 400);
+    }
+
+    const hash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+    await query(
+      `UPDATE \`users\`
+       SET \`password\` = ?, \`reset_token\` = NULL, \`reset_token_expires\` = NULL
+       WHERE \`id\` = ?`,
+      [hash, rows[0].id]
+    );
+
+    // Log them in
+    res.setHeader("Set-Cookie", buildSessionCookie("uid", rows[0].uid));
+    ok(res, {
+      message: "Password updated successfully",
+      redirect: "/dashboard",
+    });
   } catch (err) {
     next(err);
   }
@@ -474,7 +606,6 @@ app.get("/submissions/view/:id", requireAuth, async (req, res, next) => {
     }
     table += `</table>`;
 
-    // mark viewed
     await query("UPDATE form_submission SET `view` = 1 WHERE id = ?", [id]);
 
     sendHtml(
@@ -588,6 +719,112 @@ app.post("/new", requireAuth, async (req, res, next) => {
   }
 });
 
+// ── Settings / Profile ─────────────────────────────────────────────
+app.get("/settings", requireAuth, async (req, res, next) => {
+  try {
+    const u = req.user;
+    sendHtml(
+      res,
+      ojs.get("web/settings.html", {
+        user: escapeHtml(u.fullname),
+        fullname: escapeHtml(u.fullname),
+        email: escapeHtml(u.email),
+        email_notifications: Number(u.email_notifications) ? "1" : "0",
+        notify_checked: Number(u.email_notifications) ? "checked" : "",
+        public_key: escapeHtml(u.public_key),
+        mail_configured: isMailConfigured() ? "1" : "0",
+      })
+    );
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.post("/api/settings/profile", requireAuth, async (req, res, next) => {
+  try {
+    const fullname = String(req.body?.fullname || "").trim();
+    if (!fullname || fullname.length > 200) {
+      return fail(res, "Full name is required (max 200 characters)");
+    }
+
+    await query("UPDATE `users` SET `fullname` = ? WHERE `id` = ?", [
+      fullname,
+      req.user.id,
+    ]);
+
+    ok(res, { message: "Profile updated", fullname });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.post(
+  "/api/settings/notifications",
+  requireAuth,
+  async (req, res, next) => {
+    try {
+      const enabled =
+        req.body?.email_notifications === true ||
+        req.body?.email_notifications === 1 ||
+        req.body?.email_notifications === "1" ||
+        req.body?.email_notifications === "on";
+
+      await query(
+        "UPDATE `users` SET `email_notifications` = ? WHERE `id` = ?",
+        [enabled ? 1 : 0, req.user.id]
+      );
+
+      ok(res, {
+        message: enabled
+          ? "Email notifications enabled"
+          : "Email notifications disabled",
+        email_notifications: enabled,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+app.post("/api/settings/password", requireAuth, async (req, res, next) => {
+  try {
+    const current = String(req.body?.current_password || "");
+    const nextPass = String(req.body?.new_password || "");
+    const confirm = String(req.body?.confirm_password || "");
+
+    if (!current || !nextPass) {
+      return fail(res, "Current and new password are required");
+    }
+    if (nextPass.length < 8) {
+      return fail(res, "New password must be at least 8 characters");
+    }
+    if (nextPass !== confirm) {
+      return fail(res, "New passwords do not match");
+    }
+
+    const rows = await query(
+      "SELECT password FROM `users` WHERE `id` = ? LIMIT 1",
+      [req.user.id]
+    );
+    if (!rows.length) return fail(res, "User not found", 404);
+
+    const match = await bcrypt.compare(current, rows[0].password);
+    if (!match) {
+      return fail(res, "Current password is incorrect", 401);
+    }
+
+    const hash = await bcrypt.hash(nextPass, BCRYPT_ROUNDS);
+    await query("UPDATE `users` SET `password` = ? WHERE `id` = ?", [
+      hash,
+      req.user.id,
+    ]);
+
+    ok(res, { message: "Password changed successfully" });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // ── Public form submission API ─────────────────────────────────────
 app.post(
   "/api/push_form/:form_id",
@@ -606,7 +843,7 @@ app.post(
       }
 
       const forms = await query(
-        "SELECT owner_id, success_message, redirect_url, status FROM forms WHERE form_id = ? LIMIT 1",
+        "SELECT owner_id, form_id, form_label, success_message, redirect_url, status FROM forms WHERE form_id = ? LIMIT 1",
         [formId]
       );
       if (!forms.length || forms[0].status !== "active") {
@@ -627,6 +864,11 @@ app.post(
         ]),
       ]);
 
+      // Email notification (async, non-blocking)
+      notifyOwnerOfSubmission(form, data).catch((e) =>
+        console.error("[notify]", e.message)
+      );
+
       ok(res, {
         message:
           form.success_message ||
@@ -638,6 +880,20 @@ app.post(
     }
   }
 );
+
+async function notifyOwnerOfSubmission(form, submissionData) {
+  const owners = await query(
+    `SELECT email, fullname, COALESCE(email_notifications, 1) AS email_notifications
+     FROM \`users\`
+     WHERE \`public_key\` = ? AND \`status\` = 'active'
+     LIMIT 1`,
+    [form.owner_id]
+  );
+  if (!owners.length) return;
+  const owner = owners[0];
+  if (!Number(owner.email_notifications)) return;
+  await sendSubmissionNotification(owner, form, submissionData);
+}
 
 // Optional docs stub
 app.get("/docs/api-reference", (_req, res) => {
@@ -673,6 +929,11 @@ app.use((_req, res) => {
 // ── Start ──────────────────────────────────────────────────────────
 const server = app.listen(PORT, () => {
   console.log(`FormFlow listening on ${BASE_URL} (port ${PORT})`);
+  if (!isMailConfigured()) {
+    console.log(
+      "[mail] SMTP not configured — emails will be logged only. Set SMTP_HOST, SMTP_USER, SMTP_PASS, MAIL_FROM."
+    );
+  }
 });
 
 async function shutdown(signal) {

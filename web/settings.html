@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings | FormFlow</title>
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" href="/assets/images/favicon.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link rel="stylesheet" href="https://techservice.ng/assets/css/styles.css">
+    <link rel="stylesheet" href="/assets/css/styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        .settings-grid { display: grid; gap: 1.25rem; max-width: 720px; }
+        .settings-card { background: #fff; border-radius: 12px; padding: 1.25rem 1.5rem; box-shadow: 0 2px 12px rgba(0,0,0,.06); }
+        .settings-card h2 { font-size: 1.1rem; margin: 0 0 0.75rem; display: flex; align-items: center; gap: 0.5rem; }
+        .settings-card .form-group { margin-bottom: 0.9rem; }
+        .settings-card label { display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 0.35rem; }
+        .settings-card input[type="text"],
+        .settings-card input[type="email"],
+        .settings-card input[type="password"] {
+            width: 100%; padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px;
+        }
+        .settings-card input:focus { outline: 2px solid #007bff33; border-color: #007bff; }
+        .settings-card .hint { font-size: 12px; color: #666; margin-top: 4px; }
+        .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.5rem 0; }
+        .toggle-row p { margin: 0; font-size: 0.9rem; color: #444; }
+        .switch { position: relative; width: 48px; height: 26px; flex-shrink: 0; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; inset: 0; background: #ccc; border-radius: 26px; cursor: pointer; transition: .2s;
+        }
+        .slider:before {
+            content: ""; position: absolute; height: 20px; width: 20px; left: 3px; bottom: 3px;
+            background: #fff; border-radius: 50%; transition: .2s;
+        }
+        .switch input:checked + .slider { background: #007bff; }
+        .switch input:checked + .slider:before { transform: translateX(22px); }
+        .msg { font-size: 13px; min-height: 1.2em; margin-top: 8px; }
+        .msg.ok { color: #0a7; }
+        .msg.err { color: #c00; }
+        .btn-row { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+        .key-box { font-family: ui-monospace, monospace; font-size: 13px; background: #f4f6f9; padding: 10px 12px; border-radius: 8px; word-break: break-all; }
+        .readonly { background: #f4f6f9; color: #555; }
+    </style>
+</head>
+<body>
+ include("header.html")
+
+    <main id="main-content">
+        <div class="dashboard-wrapper">
+            <nav id="app-navbar">
+                <ul>
+                    <li><a href="/dashboard"><i class="fas fa-home"></i> Overview</a></li>
+                    <li><a href="/submissions"><i class="fas fa-list-alt"></i> Submissions</a></li>
+                    <li><a href="/forms"><i class="fas fa-file-code"></i> My Forms</a></li>
+                    <li class="active"><a href="/settings"><i class="fas fa-cogs"></i> Settings</a></li>
+                </ul>
+            </nav>
+
+            <section>
+                <header class="dashboard-header-content">
+                    <h1>Account Settings</h1>
+                    <p class="subtitle-text">Manage your profile, password, and email preferences.</p>
+                </header>
+
+                <div class="settings-grid">
+                    <!-- Profile -->
+                    <div class="settings-card">
+                        <h2><i class="fas fa-user"></i> Profile</h2>
+                        <form id="profileForm">
+                            <div class="form-group">
+                                <label for="fullname">Full name</label>
+                                <input type="text" id="fullname" name="fullname" value="<var>fullname</var>" maxlength="200" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="email">Email</label>
+                                <input type="email" id="email" value="<var>email</var>" class="readonly" readonly>
+                                <p class="hint">Email cannot be changed here. Contact support if you need to update it.</p>
+                            </div>
+                            <div class="btn-row">
+                                <button type="submit" class="btn btn-primary btn-sm">Save profile</button>
+                            </div>
+                            <p class="msg" id="profileMsg"></p>
+                        </form>
+                    </div>
+
+                    <!-- Email notifications -->
+                    <div class="settings-card">
+                        <h2><i class="fas fa-bell"></i> Email notifications</h2>
+                        <div class="toggle-row">
+                            <div>
+                                <p><strong>Form submission alerts</strong></p>
+                                <p class="hint" style="margin:4px 0 0">Get an email whenever someone submits one of your forms.</p>
+                            </div>
+                            <label class="switch" title="Toggle email notifications">
+                                <input type="checkbox" id="notifyToggle" <var>notify_checked</var>>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <p class="msg" id="notifyMsg"></p>
+                    </div>
+
+                    <!-- Change password -->
+                    <div class="settings-card">
+                        <h2><i class="fas fa-lock"></i> Change password</h2>
+                        <form id="passwordForm">
+                            <div class="form-group">
+                                <label for="current_password">Current password</label>
+                                <input type="password" id="current_password" name="current_password" autocomplete="current-password" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="new_password">New password</label>
+                                <input type="password" id="new_password" name="new_password" minlength="8" autocomplete="new-password" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="confirm_password">Confirm new password</label>
+                                <input type="password" id="confirm_password" name="confirm_password" minlength="8" autocomplete="new-password" required>
+                            </div>
+                            <div class="btn-row">
+                                <button type="submit" class="btn btn-primary btn-sm">Update password</button>
+                            </div>
+                            <p class="msg" id="passwordMsg"></p>
+                        </form>
+                    </div>
+
+                    <!-- API key -->
+                    <div class="settings-card">
+                        <h2><i class="fas fa-key"></i> Your public key</h2>
+                        <div class="key-box" id="publicKeyBox"><var>public_key</var></div>
+                        <p class="hint" style="margin-top:8px">Used as the owner identifier for your forms. Keep dashboard access secure.</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script src="/assets/js/dashboard.js"></script>
+    <script>
+    (function () {
+      async function post(url, body) {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify(body)
+        });
+        return res.json();
+      }
+
+      function showMsg(el, ok, text) {
+        el.className = 'msg ' + (ok ? 'ok' : 'err');
+        el.textContent = text;
+      }
+
+      document.getElementById('profileForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById('profileMsg');
+        const fullname = document.getElementById('fullname').value.trim();
+        try {
+          const data = await post('/api/settings/profile', { fullname });
+          showMsg(msg, !!data.status, (data.data && data.data.message) || 'Error');
+        } catch {
+          showMsg(msg, false, 'Network error');
+        }
+      };
+
+      const toggle = document.getElementById('notifyToggle');
+      toggle.addEventListener('change', async () => {
+        const msg = document.getElementById('notifyMsg');
+        try {
+          const data = await post('/api/settings/notifications', {
+            email_notifications: toggle.checked
+          });
+          showMsg(msg, !!data.status, (data.data && data.data.message) || 'Error');
+        } catch {
+          showMsg(msg, false, 'Network error');
+          toggle.checked = !toggle.checked;
+        }
+      });
+
+      document.getElementById('passwordForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById('passwordMsg');
+        const body = {
+          current_password: document.getElementById('current_password').value,
+          new_password: document.getElementById('new_password').value,
+          confirm_password: document.getElementById('confirm_password').value
+        };
+        try {
+          const data = await post('/api/settings/password', body);
+          showMsg(msg, !!data.status, (data.data && data.data.message) || 'Error');
+          if (data.status) e.target.reset();
+        } catch {
+          showMsg(msg, false, 'Network error');
+        }
+      };
+    })();
+    </script>
+</body>
+</html>
