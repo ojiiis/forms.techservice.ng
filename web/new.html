@@ -92,21 +92,21 @@
                 <p>Once your form is created, update your existing HTML form tag to use the unique URL provided.</p>
                 
                 <div class="code-example">
-                    <p><strong>Your TechService Form Endpoint:</strong></p>
-                    <code class="endpoint-code">
-                        https://forms.techservice.ng/submit/<span class="placeholder-id">[YOUR-API-KEY]</span>/<span class="placeholder-id">[YOUR-FORM-ID]</span>
-                    </code>
+                    <p><strong>Shared embed script (same for every form):</strong></p>
+                    <code class="endpoint-code">https://forms.techservice.ng/script</code>
                 </div>
                 
                 <div class="code-example">
                     <p><strong>Your HTML should look like this:</strong></p>
-                    <pre><code>
-&lt;form action="<span class="placeholder-url">...endpoint URL...</span>" method="POST"&gt;
+                    <pre><code>&lt;script src="https://forms.techservice.ng/script"&gt;&lt;/script&gt;
+
+&lt;form tsf="YOUR_FORM_ID"&gt;
     &lt;!-- Your form fields here --&gt;
-    &lt;input type="hidden" name="_honeypot" value=""&gt; 
+    &lt;input name="name" required&gt;
+    &lt;input name="email" type="email" required&gt;
     &lt;button type="submit"&gt;Submit&lt;/button&gt;
-&lt;/form&gt;
-                    </code></pre>
+&lt;/form&gt;</code></pre>
+                    <p class="hint-text">Replace <code>YOUR_FORM_ID</code> with the form ID shown after you create the form (e.g. <code>dj84Xsud0</code>). You can put multiple forms on one page; each needs its own <code>tsf</code> value.</p>
                 </div>
                 
                 <p class="docs-link-promo">

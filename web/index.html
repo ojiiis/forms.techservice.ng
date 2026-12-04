@@ -3,29 +3,30 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TechService Form | forms.techservice.ng — Collect Form Submissions Without a Backend</title>
-    <meta name="description" content="TechService Form lets Nigerian developers collect website form submissions without building a backend. Free tier, spam protection, email notifications, and a secure dashboard. A product of TechService.ng.">
-    <meta name="keywords" content="form API Nigeria, form backend, collect form submissions, TechService Form, forms.techservice.ng, no-code forms, contact form API, Nigerian developers">
+    <title>TechService Form | Free Form Backend API for Nigeria — forms.techservice.ng</title>
+    <meta name="description" content="Collect contact and lead form submissions without a backend. One script (forms.techservice.ng/script), form IDs via tsf attribute. Free tier, spam protection, email alerts. By TechService.ng.">
+    <meta name="keywords" content="form backend API Nigeria, TechService Form, forms.techservice.ng, tsf form embed, no-code contact form, form submission API, Nigerian developers, free form endpoint">
     <meta name="author" content="TechService.ng">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+    <meta name="theme-color" content="#007bff">
     <link rel="canonical" href="https://forms.techservice.ng/">
 
-    <!-- Open Graph -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://forms.techservice.ng/">
     <meta property="og:title" content="TechService Form — Collect Form Submissions Without a Backend">
-    <meta property="og:description" content="Integrate TechService Form on your site in minutes. Free tier, spam protection, email alerts, and a secure dashboard. Built by TechService.ng.">
+    <meta property="og:description" content="One shared script. Put tsf=&quot;FORM_ID&quot; on your forms. Free tier, email notifications, secure dashboard. Product of TechService.ng.">
     <meta property="og:image" content="https://forms.techservice.ng/assets/images/techservice_social_image.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="TechService Form by TechService.ng">
     <meta property="og:site_name" content="TechService Form">
     <meta property="og:locale" content="en_NG">
 
-    <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="TechService Form — Collect Form Submissions Without a Backend">
-    <meta name="twitter:description" content="Free form submission API for Nigerian developers. No backend required.">
+    <meta name="twitter:title" content="TechService Form — Form submissions without a backend">
+    <meta name="twitter:description" content="Embed https://forms.techservice.ng/script and set tsf on your forms. Free for Nigerian developers.">
     <meta name="twitter:image" content="https://forms.techservice.ng/assets/images/techservice_social_image.png">
+    <meta name="twitter:image:alt" content="TechService Form">
 
     <link rel="icon" href="/assets/images/favicon.png" type="image/png">
     <link rel="apple-touch-icon" href="/assets/images/favicon.png">
@@ -38,20 +39,28 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 
-    <!-- JSON-LD Structured Data -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
       "name": "TechService Form",
+      "alternateName": ["forms.techservice.ng", "TSF"],
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Web",
       "url": "https://forms.techservice.ng/",
-      "description": "Collect website form submissions without building your own backend. Free tier, spam protection, email notifications, and a secure dashboard.",
+      "description": "Collect website form submissions without building a backend. Shared embed script at /script; form IDs via the tsf HTML attribute. Free tier, spam protection, email notifications, dashboard.",
+      "featureList": [
+        "Single shared embed script",
+        "tsf form attribute for form IDs",
+        "JSON submission API",
+        "Email notifications",
+        "Submission dashboard"
+      ],
       "offers": {
         "@type": "Offer",
         "price": "0",
-        "priceCurrency": "NGN"
+        "priceCurrency": "NGN",
+        "description": "Free tier available"
       },
       "provider": {
         "@type": "Organization",
@@ -68,6 +77,19 @@
       "url": "https://techservice.ng/",
       "logo": "https://forms.techservice.ng/assets/images/favicon.png",
       "sameAs": []
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "TechService Form",
+      "url": "https://forms.techservice.ng/",
+      "publisher": { "@type": "Organization", "name": "TechService.ng" },
+      "potentialAction": {
+        "@type": "RegisterAction",
+        "target": "https://forms.techservice.ng/auth"
+      }
     }
     </script>
 </head>
@@ -112,8 +134,7 @@
                     Collect Form Submissions. <span class="highlight">No Backend Code Required.</span>
                 </h1>
                 <p class="hero-lead">
-                    TechService Form is the easiest API for Nigerian developers to manage website forms.
-                    Create an endpoint, drop in a script, and start receiving data instantly.
+                    TechService Form is the form API for Nigerian developers. Load one script, set <code>tsf</code> on each form, and start receiving data in your dashboard.
                 </p>
 
                 <div class="hero-ctas">
@@ -127,15 +148,16 @@
 
                 <div class="seo-feature-bar">
                     <i class="fas fa-check-circle" aria-hidden="true"></i>
-                    <p><b>Free tier</b> available. Secure, privacy-conscious, and powered by TechService.ng.</p>
+                    <p><b>Free tier</b> · Shared embed script · <code>tsf</code> form IDs · Powered by TechService.ng</p>
                 </div>
             </div>
 
             <div class="hero-visual">
                 <div class="code-snippet-card">
-                    <p class="code-label">HTML Integration Example</p>
-                    <pre><code>&lt;script src="https://forms.techservice.ng/script/<b>YOUR_FORM_ID</b>"&gt;&lt;/script&gt;
-&lt;form tech-service-form&gt;
+                    <p class="code-label">HTML integration (current API)</p>
+                    <pre><code>&lt;script src="https://forms.techservice.ng/script"&gt;&lt;/script&gt;
+
+&lt;form tsf="<b>YOUR_FORM_ID</b>"&gt;
   &lt;input name="name" required&gt;
   &lt;input name="email" type="email" required&gt;
   &lt;button type="submit"&gt;Send&lt;/button&gt;
@@ -154,26 +176,26 @@
 
             <div class="feature-grid">
                 <div class="feature-card">
+                    <i class="fas fa-code" aria-hidden="true"></i>
+                    <h3>One script, many forms</h3>
+                    <p>Load <code>/script</code> once. Attach each form ID with <code>tsf="…"</code> — no per-form script URLs.</p>
+                </div>
+
+                <div class="feature-card">
                     <i class="fas fa-shield-alt" aria-hidden="true"></i>
-                    <h3>Spam Protection</h3>
-                    <p>Built-in protections help block automated spam bots so your inbox stays clean.</p>
+                    <h3>Spam protection</h3>
+                    <p>Built-in protections help block automated bots so your submission list stays usable.</p>
                 </div>
 
                 <div class="feature-card">
                     <i class="fas fa-envelope-open-text" aria-hidden="true"></i>
-                    <h3>Email Notifications</h3>
-                    <p>Optional instant email alerts when a visitor submits a form on your website.</p>
-                </div>
-
-                <div class="feature-card">
-                    <i class="fas fa-redo-alt" aria-hidden="true"></i>
-                    <h3>Redirect &amp; AJAX Support</h3>
-                    <p>Send users to a custom success page or handle submissions in the background with the embed script.</p>
+                    <h3>Email notifications</h3>
+                    <p>Optional instant email when a visitor submits a form on your website.</p>
                 </div>
 
                 <div class="feature-card">
                     <i class="fas fa-chart-bar" aria-hidden="true"></i>
-                    <h3>Submission Dashboard</h3>
+                    <h3>Submission dashboard</h3>
                     <p>View, search, and manage all collected submissions in one secure place.</p>
                 </div>
             </div>
@@ -186,14 +208,14 @@
             <ol class="step-list">
                 <li>
                     <h3>Sign up &amp; create a form</h3>
-                    <p>Create a free account and generate a unique form endpoint from the dashboard.</p>
+                    <p>Create a free account and generate a form. Copy its <strong>form ID</strong> from the dashboard.</p>
                 </li>
                 <li>
-                    <h3>Add the embed script</h3>
-                    <p>Include the script and the <code>tech-service-form</code> attribute on your form:</p>
-                    <pre><code>&lt;script src="https://forms.techservice.ng/script/<b>YOUR_FORM_ID</b>"&gt;&lt;/script&gt;
-&lt;form tech-service-form&gt; … &lt;/form&gt;</code></pre>
-                    <p>Or POST JSON directly to <code>/api/push_form/YOUR_FORM_ID</code>.</p>
+                    <h3>Add the embed script + <code>tsf</code></h3>
+                    <p>Include the shared script and set the form ID on the element:</p>
+                    <pre><code>&lt;script src="https://forms.techservice.ng/script"&gt;&lt;/script&gt;
+&lt;form tsf="<b>YOUR_FORM_ID</b>"&gt; … &lt;/form&gt;</code></pre>
+                    <p>Or POST JSON to <code>/api/push_form/YOUR_FORM_ID</code>.</p>
                 </li>
                 <li>
                     <h3>Launch and collect</h3>

@@ -46,7 +46,7 @@ const app = express();
 app.set("trust proxy", 1);
 // Embed script + public API must be loadable/callable from any third-party origin.
 // Helmet v7+ defaults Cross-Origin-Resource-Policy to "same-origin", which causes
-// ERR_BLOCKED_BY_RESPONSE.NotSameOrigin when sites load /script/:form_id.
+// ERR_BLOCKED_BY_RESPONSE.NotSameOrigin when sites load /script.
 app.use(
   helmet({
     contentSecurityPolicy: false,
@@ -714,7 +714,7 @@ app.post("/new", requireAuth, async (req, res, next) => {
       message: "Form created",
       form_id: formId,
       redirect: "/forms",
-      script_url: `${BASE_URL}/script/${formId}`,
+      script_url: `${BASE_URL}/script`,
     });
   } catch (err) {
     next(err);

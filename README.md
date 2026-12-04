@@ -2,12 +2,30 @@
 
 Collect website form submissions without building your own backend.
 
-**Product of [TechService.ng](https://techservice.ng/)** — not a standalone “FormFlow” brand.
+**Product of [TechService.ng](https://techservice.ng/)**
+
+## Embed (current API)
+
+One shared script. Form IDs live on the form via the `tsf` attribute:
+
+```html
+<script src="https://forms.techservice.ng/script"></script>
+
+<form tsf="YOUR_FORM_ID">
+  <input name="name" required>
+  <input name="email" type="email" required>
+  <button type="submit">Send</button>
+</form>
+```
+
+Or POST JSON to `/api/push_form/YOUR_FORM_ID`.
+
+Full guide: https://forms.techservice.ng/docs
 
 ## What this service does
 
 - Create form endpoints from a dashboard
-- Embed a small script (`tech-service-form`) or POST JSON to `/api/push_form/:form_id`
+- Shared embed script at `/script`; identify forms with `tsf="FORM_ID"`
 - Store submissions and review them in the UI
 - Optional email notifications on new submissions
 - Forgot-password flow and profile settings
@@ -42,24 +60,6 @@ npm start
 
 `GET /health` includes `"mail": true|false` so you can confirm SMTP is loaded.
 
-## Embed a form
-
-1. Create a form in the dashboard (`/new`).
-2. Add the script (replace `FORM_ID`):
-
-```html
-<script src="https://forms.techservice.ng/script/FORM_ID"></script>
-<form tech-service-form>
-  <input name="name" required>
-  <input name="email" type="email" required>
-  <button type="submit">Send</button>
-</form>
-```
-
-Or POST JSON directly to `/api/push_form/FORM_ID`.
-
-Full guide: https://forms.techservice.ng/docs
-
 ## Public pages
 
 | Path | Description |
@@ -68,6 +68,7 @@ Full guide: https://forms.techservice.ng/docs
 | `/docs` | Documentation & API reference |
 | `/privacy-policy` | Privacy Policy |
 | `/terms-of-service` | Terms of Service |
+| `/script` | Shared embed JavaScript (CORS-open) |
 | `/auth` | Login / register |
 | `/dashboard` | App overview (auth required) |
 
@@ -95,10 +96,11 @@ Errors: `{ "status": false, "data": { "message": "..." } }`
 
 ## Security notes
 
-- Never expose `public_key` as a secret for write access; form ids are the public submit identifiers.
+- Form IDs (`tsf` values) are public submit identifiers, not admin secrets.
 - Put TLS termination in front of Node (nginx, Caddy, Cloudflare).
 - Set `COOKIE_SECURE=true` and `NODE_ENV=production` in production.
 - Reset tokens expire after 1 hour and are single-use.
+- `/script` and `/api/push_form/*` are intentionally cross-origin friendly.
 
 ## License
 

@@ -3,15 +3,26 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Documentation &amp; API Reference | TechService Form</title>
-    <meta name="description" content="Learn how to embed TechService Form on your website, use the submission API, and manage forms from the dashboard. Official docs for forms.techservice.ng.">
-    <meta name="robots" content="index, follow">
+    <title>Docs: Embed Script &amp; API | TechService Form (forms.techservice.ng)</title>
+    <meta name="description" content="Embed TechService Form with one script and a tsf attribute. POST JSON to /api/push_form/:form_id. Free form backend API for Nigerian developers by TechService.ng.">
+    <meta name="keywords" content="TechService Form docs, form embed script, tsf attribute, form API Nigeria, push_form, forms.techservice.ng documentation">
+    <meta name="author" content="TechService.ng">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
     <link rel="canonical" href="https://forms.techservice.ng/docs">
-    <meta property="og:title" content="Documentation | TechService Form">
-    <meta property="og:description" content="Embed script, API endpoints, and usage guide for TechService Form.">
+
+    <meta property="og:type" content="article">
     <meta property="og:url" content="https://forms.techservice.ng/docs">
-    <meta property="og:type" content="website">
+    <meta property="og:title" content="Documentation &amp; API — TechService Form">
+    <meta property="og:description" content="One script URL for every form. Put your form ID in the tsf attribute. API reference for forms.techservice.ng.">
     <meta property="og:image" content="https://forms.techservice.ng/assets/images/techservice_social_image.png">
+    <meta property="og:site_name" content="TechService Form">
+    <meta property="og:locale" content="en_NG">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Documentation — TechService Form">
+    <meta name="twitter:description" content="Embed with /script and tsf=&quot;FORM_ID&quot;. Full API reference.">
+    <meta name="twitter:image" content="https://forms.techservice.ng/assets/images/techservice_social_image.png">
+
     <link rel="icon" href="/assets/images/favicon.png" type="image/png">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
     <link rel="stylesheet" href="https://techservice.ng/assets/css/styles.css">
@@ -29,14 +40,36 @@
         .docs-layout code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
         .docs-layout p code, .docs-layout li code { background: #f1f5f9; padding: 0.1em 0.35em; border-radius: 4px; font-size: 0.92em; }
         .docs-layout table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.95rem; }
-        .docs-layout th, .docs-layout td { border: 1px solid #e5e7eb; padding: 0.6rem 0.75rem; text-align: left; }
+        .docs-layout th, .docs-layout td { border: 1px solid #e5e7eb; padding: 0.6rem 0.75rem; text-align: left; vertical-align: top; }
         .docs-layout th { background: #f8fafc; }
         .docs-toc { background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 2rem; }
         .docs-toc ul { margin: 0.5rem 0 0; padding-left: 1.25rem; }
         .docs-toc a { text-decoration: none; }
         .docs-toc a:hover { text-decoration: underline; }
         .callout { background: #eff6ff; border-left: 4px solid #007bff; padding: 0.85rem 1rem; border-radius: 0 8px 8px 0; margin: 1rem 0; }
+        .callout.warn { background: #fffbeb; border-left-color: #f59e0b; }
     </style>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "TechArticle",
+      "headline": "TechService Form Documentation & API Reference",
+      "description": "How to embed TechService Form with a single script and the tsf attribute, plus the public submission API.",
+      "url": "https://forms.techservice.ng/docs",
+      "author": { "@type": "Organization", "name": "TechService.ng", "url": "https://techservice.ng/" },
+      "publisher": { "@type": "Organization", "name": "TechService.ng", "url": "https://techservice.ng/" }
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://forms.techservice.ng/" },
+        { "@type": "ListItem", "position": 2, "name": "Documentation", "item": "https://forms.techservice.ng/docs" }
+      ]
+    }
+    </script>
 </head>
 <body>
     <header id="site-header">
@@ -49,7 +82,7 @@
             <nav id="desktop-nav" class="main-nav" aria-label="Primary">
                 <ul>
                     <li><a href="/#features">Features</a></li>
-                    <li><a href="/docs">Docs</a></li>
+                    <li><a href="/docs" aria-current="page">Docs</a></li>
                     <li><a href="/auth" class="cta-link btn btn-secondary">Login / Dashboard</a></li>
                 </ul>
             </nav>
@@ -68,13 +101,13 @@
 
     <main class="docs-layout">
         <h1>Documentation &amp; API Reference</h1>
-        <p class="lead">TechService Form (forms.techservice.ng) lets you collect website form submissions without running your own backend. This guide covers embedding, the public API, and dashboard usage.</p>
+        <p class="lead">TechService Form (forms.techservice.ng) collects website form submissions without your own backend. One shared script; each form is identified by a <code>tsf</code> attribute.</p>
 
         <nav class="docs-toc" aria-label="Table of contents">
             <strong>On this page</strong>
             <ul>
                 <li><a href="#quickstart">Quickstart</a></li>
-                <li><a href="#embed-script">Embed script</a></li>
+                <li><a href="#embed-script">Embed script (<code>tsf</code>)</a></li>
                 <li><a href="#api-submit">POST /api/push_form/:form_id</a></li>
                 <li><a href="#response-shape">Response shape</a></li>
                 <li><a href="#dashboard">Dashboard &amp; auth</a></li>
@@ -86,33 +119,62 @@
             <h2>Quickstart</h2>
             <ol>
                 <li><a href="/auth">Create an account</a> and sign in.</li>
-                <li>Open <strong>My Forms</strong> → create a new form. Copy the form ID.</li>
-                <li>Add the embed script and <code>tech-service-form</code> attribute to your HTML (see below).</li>
-                <li>Submit the form — submissions appear under <strong>Submissions</strong> in the dashboard.</li>
+                <li>Open <strong>My Forms</strong> → create a form. Copy the <strong>form ID</strong> (e.g. <code>dj84Xsud0</code>).</li>
+                <li>Add the shared embed script once, and set <code>tsf="YOUR_FORM_ID"</code> on each form.</li>
+                <li>Submissions appear under <strong>Submissions</strong> in the dashboard.</li>
             </ol>
             <div class="callout">
-                Optional: enable email notifications in <a href="/settings">Settings</a> so you are alerted on each new submission.
+                Optional: enable email notifications in <a href="/settings">Settings</a> to get alerts on each new submission.
             </div>
         </section>
 
         <section id="embed-script">
             <h2>Embed script</h2>
-            <p>Load the script with your form ID, then mark any form with the <code>tech-service-form</code> attribute. The script intercepts submit, POSTs JSON to our API, shows a message, and optionally redirects.</p>
-            <pre><code>&lt;script src="https://forms.techservice.ng/script/YOUR_FORM_ID"&gt;&lt;/script&gt;
+            <p>Load <strong>one</strong> script on the page (no form ID in the URL). Identify each form with the <code>tsf</code> attribute set to that form’s ID from the dashboard.</p>
+            <pre><code>&lt;!-- Load once per page --&gt;
+&lt;script src="https://forms.techservice.ng/script"&gt;&lt;/script&gt;
 
-&lt;form tech-service-form&gt;
-  &lt;label&gt;Name&lt;input name="name" required&gt;&lt;/label&gt;
-  &lt;label&gt;Email&lt;input name="email" type="email" required&gt;&lt;/label&gt;
+&lt;!-- Contact form --&gt;
+&lt;form tsf="dj84Xsud0"&gt;
+  &lt;label&gt;Name &lt;input name="name" required&gt;&lt;/label&gt;
+  &lt;label&gt;Email &lt;input name="email" type="email" required&gt;&lt;/label&gt;
   &lt;button type="submit"&gt;Send&lt;/button&gt;
+&lt;/form&gt;
+
+&lt;!-- Another form on the same page --&gt;
+&lt;form tsf="anotherFormId"&gt;
+  &lt;input name="company" required&gt;
+  &lt;button type="submit"&gt;Request quote&lt;/button&gt;
 &lt;/form&gt;</code></pre>
-            <p>Replace <code>YOUR_FORM_ID</code> with the ID from the dashboard. Field <code>name</code> attributes become keys in the stored submission.</p>
+            <table>
+                <thead>
+                    <tr><th>Piece</th><th>Role</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>https://forms.techservice.ng/script</code></td>
+                        <td>Shared client script. Binds every <code>form[tsf]</code> on the page.</td>
+                    </tr>
+                    <tr>
+                        <td><code>tsf="FORM_ID"</code></td>
+                        <td>Your form’s public ID. Required. The script POSTs to <code>/api/push_form/FORM_ID</code>.</td>
+                    </tr>
+                    <tr>
+                        <td>Field <code>name</code> attributes</td>
+                        <td>Become keys in the stored JSON submission.</td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="callout warn">
+                <strong>Do not</strong> put the form ID in the script URL. Use <code>/script</code> only, and put the ID on the form: <code>tsf="…"</code>.
+            </div>
             <h3>Success message &amp; redirect</h3>
-            <p>When you create a form you can set a success message and an optional redirect URL. After a successful submit, the script alerts the message and, if a redirect is set, navigates after a short delay.</p>
+            <p>When you create a form you can set a success message and an optional redirect URL. After a successful submit, the script shows the message and, if a redirect is set, navigates after a short delay.</p>
         </section>
 
         <section id="api-submit">
             <h2>POST /api/push_form/:form_id</h2>
-            <p>Submit programmatically (AJAX, mobile apps, server-to-server) with a JSON body of field name → value pairs.</p>
+            <p>Submit programmatically (AJAX, mobile apps, server-to-server) with a JSON body of field name → value pairs. Same endpoint the embed script uses.</p>
             <table>
                 <thead>
                     <tr><th>Item</th><th>Value</th></tr>
@@ -122,27 +184,32 @@
                     <tr><td>URL</td><td><code>https://forms.techservice.ng/api/push_form/YOUR_FORM_ID</code></td></tr>
                     <tr><td>Content-Type</td><td><code>application/json</code></td></tr>
                     <tr><td>Body</td><td>JSON object, e.g. <code>{"name":"Ada","email":"ada@example.com"}</code></td></tr>
+                    <tr><td>CORS</td><td>Open for browser embeds (<code>Access-Control-Allow-Origin: *</code>)</td></tr>
                 </tbody>
             </table>
-            <pre><code>fetch("https://forms.techservice.ng/api/push_form/YOUR_FORM_ID", {
+            <pre><code>fetch("https://forms.techservice.ng/api/push_form/dj84Xsud0", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ name: "Ada", email: "ada@example.com", message: "Hello" })
+  body: JSON.stringify({
+    name: "Ada",
+    email: "ada@example.com",
+    message: "Hello"
+  })
 }).then(r => r.json()).then(console.log);</code></pre>
-            <p>Limits: reasonable field counts and value lengths are enforced; excessive traffic is rate-limited.</p>
+            <p>Limits: field count and value length are capped; submit traffic is rate-limited.</p>
         </section>
 
         <section id="response-shape">
             <h2>Response shape</h2>
-            <p>Successful responses:</p>
+            <p>Success:</p>
             <pre><code>{
   "status": true,
   "data": {
     "message": "Form submitted successfully.",
-    "redirect": "https://yoursite.com/thank-you"  // optional
+    "redirect": "https://yoursite.com/thank-you"
   }
 }</code></pre>
-            <p>Errors:</p>
+            <p>Error:</p>
             <pre><code>{
   "status": false,
   "data": { "message": "Human-readable error" }
@@ -158,7 +225,7 @@
                 <tbody>
                     <tr><td><code>/auth</code></td><td>Login &amp; register</td></tr>
                     <tr><td><code>/dashboard</code></td><td>Overview</td></tr>
-                    <tr><td><code>/forms</code></td><td>List your forms</td></tr>
+                    <tr><td><code>/forms</code></td><td>List your forms (copy form IDs here)</td></tr>
                     <tr><td><code>/new</code></td><td>Create a form</td></tr>
                     <tr><td><code>/submissions</code></td><td>All submissions</td></tr>
                     <tr><td><code>/submissions/:form_id</code></td><td>Submissions for one form</td></tr>
@@ -166,11 +233,11 @@
                     <tr><td><code>/logout</code></td><td>End session</td></tr>
                 </tbody>
             </table>
-            <h3>Auth API (browser forms use these)</h3>
+            <h3>Auth API</h3>
             <ul>
                 <li><code>POST /signin</code> — email + password</li>
                 <li><code>POST /signup</code> — fullname, email, password</li>
-                <li><code>POST /forgot-password</code> — email (always returns a generic success)</li>
+                <li><code>POST /forgot-password</code> — email (generic success response)</li>
                 <li><code>GET /reset-password?token=…</code> — reset form</li>
                 <li><code>POST /reset-password</code> — token + new password</li>
             </ul>
@@ -179,12 +246,12 @@
         <section id="security">
             <h2>Security notes</h2>
             <ul>
-                <li>Form IDs are public submit identifiers — treat them like publishable keys, not admin secrets.</li>
+                <li>Form IDs (<code>tsf</code> values) are public submit identifiers — not admin secrets.</li>
                 <li>Sessions use HttpOnly cookies; use HTTPS in production.</li>
                 <li>Rate limits apply to auth, password reset, and public submit endpoints.</li>
                 <li>Do not put secrets in form fields that will be stored or emailed.</li>
             </ul>
-            <p>Questions? Visit <a href="https://techservice.ng/" rel="noopener">TechService.ng</a> or review our <a href="/privacy-policy">Privacy Policy</a> and <a href="/terms-of-service">Terms of Service</a>.</p>
+            <p>More: <a href="/privacy-policy">Privacy Policy</a> · <a href="/terms-of-service">Terms of Service</a> · <a href="https://techservice.ng/" rel="noopener">TechService.ng</a></p>
         </section>
     </main>
 
