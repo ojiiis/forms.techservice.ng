@@ -19,6 +19,7 @@ import {
   sendWelcomeEmail,
   isMailConfigured,
 } from "./mail.js";
+import { registerSubmissions } from "./submissions.js";
 
 // Load .env when present (Node 20+)
 try {
@@ -697,117 +698,7 @@ app.get("/dashboard", requireAuth, async (req, res, next) => {
   }
 });
 
-app.get("/submissions", requireAuth, async (req, res, next) => {
-  try {
-    await renderSubmissions(req, res, null);
-  } catch (err) {
-    next(err);
-  }
-});
-
-app.get("/submissions/:form_id", requireAuth, async (req, res, next) => {
-  try {
-    const formId = String(req.params.form_id || "").replace(/[^a-zA-Z0-9]/g, "");
-    await renderSubmissions(req, res, formId || null);
-  } catch (err) {
-    next(err);
-  }
-});
-
-async function renderSubmissions(req, res, formId) {
-  const pubKey = req.user.public_key;
-  let forms;
-  if (formId) {
-    forms = await query(
-      `SELECT q1.id, q1.form_id, q1.data, q1.view, q1.date, q2.form_label
-       FROM form_submission q1
-       INNER JOIN forms q2 ON q1.form_id = q2.form_id
-       WHERE q1.owner_id = ? AND q1.form_id = ?
-       ORDER BY q1.id DESC
-       LIMIT 500`,
-      [pubKey, formId]
-    );
-  } else {
-    forms = await query(
-      `SELECT q1.id, q1.form_id, q1.data, q1.view, q1.date, q2.form_label
-       FROM form_submission q1
-       INNER JOIN forms q2 ON q1.form_id = q2.form_id
-       WHERE q1.owner_id = ?
-       ORDER BY q1.id DESC
-       LIMIT 500`,
-      [pubKey]
-    );
-  }
-
-  const rows = forms.map((row) => {
-    let values = [];
-    try {
-      values = Object.values(JSON.parse(row.data));
-    } catch {
-      values = [];
-    }
-    return {
-      id: row.id,
-      form_id: escapeHtml(row.form_id),
-      form_label: escapeHtml(row.form_label),
-      firstData: escapeHtml(values[0] ?? "—"),
-      secoundData: escapeHtml(values[1] ?? "—"),
-      date: formatDate(row.date),
-      data: values.map(escapeHtml),
-    };
-  });
-
-  sendHtml(
-    res,
-    ojs.get("web/submission.html", {
-      user: escapeHtml(req.user.fullname),
-      forms: rows,
-      total_forms: rows.length,
-    })
-  );
-}
-
-app.get("/submissions/view/:id", requireAuth, async (req, res, next) => {
-  try {
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id < 1) {
-      return res.redirect("/submissions");
-    }
-
-    const rows = await query(
-      "SELECT * FROM form_submission WHERE id = ? AND owner_id = ? LIMIT 1",
-      [id, req.user.public_key]
-    );
-    if (!rows.length) {
-      return res.redirect("/submissions");
-    }
-
-    let data = {};
-    try {
-      data = JSON.parse(rows[0].data);
-    } catch {
-      data = { raw: rows[0].data };
-    }
-
-    let table = `<table class="table"><tr><th>Key</th><th>Value</th></tr>`;
-    for (const [k, v] of Object.entries(data)) {
-      table += `<tr><td>${escapeHtml(k)}</td><td>${escapeHtml(v)}</td></tr>`;
-    }
-    table += `</table>`;
-
-    await query("UPDATE form_submission SET `view` = 1 WHERE id = ?", [id]);
-
-    sendHtml(
-      res,
-      ojs.get("web/view.html", {
-        data: table,
-        user: escapeHtml(req.user.fullname),
-      })
-    );
-  } catch (err) {
-    next(err);
-  }
-});
+registerSubmissions(app, requireAuth);
 
 app.get("/forms", requireAuth, async (req, res, next) => {
   try {

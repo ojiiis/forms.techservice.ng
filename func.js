@@ -57,7 +57,10 @@ export function escapeHtml(str) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+    .replace(/'/g, "&#39;")
+    // "$" and line separators break the ojs template engine
+    .replace(/\$/g, "&#36;")
+    .replace(/\u2028|\u2029/g, " ");
 }
 
 /**
