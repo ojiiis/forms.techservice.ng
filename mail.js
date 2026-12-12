@@ -11,7 +11,7 @@ import nodemailer from "nodemailer";
 
 const SMTP_HOST = process.env.SMTP_HOST || "forms.techservice.ng";
 const SMTP_PORT = Number(process.env.SMTP_PORT) || 465;
-const SMTP_SECURE = process.env.SMTP_SECURE === true;
+const SMTP_SECURE = process.env.SMTP_SECURE || true;
 const SMTP_USER = process.env.SMTP_USER || "noreply@forms.techservice.ng";
 const SMTP_PASS = process.env.SMTP_PASS || "09=?QoAt!O$Xb~+5";
 const MAIL_FROM =
