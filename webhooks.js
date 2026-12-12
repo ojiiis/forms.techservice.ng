@@ -583,12 +583,14 @@ function webhookFields(forms, w = {}) {
 
 async function listPage(req, res) {
   const owner = req.user.public_key;
-  const [hooks, forms] = await Promise.all([
-    query(
-      `SELECT w.*, f.form_label FROM webhooks w LEFT JOIN forms f ON f.form_id = w.form_id AND f.owner_id = w.owner_id
-       WHERE w.owner_id = ? ORDER BY w.id DESC`, [owner]),
+  // No SQL join across tables: avoids "Illegal mix of collations" on databases whose
+  // existing tables use a different collation than the new ones.
+  const [rawHooks, forms] = await Promise.all([
+    query("SELECT * FROM webhooks WHERE owner_id = ? ORDER BY id DESC", [owner]),
     query("SELECT form_id, form_label FROM forms WHERE owner_id = ? ORDER BY form_label", [owner]),
   ]);
+  const labels = new Map(forms.map((f) => [f.form_id, f.form_label]));
+  const hooks = rawHooks.map((w) => ({ ...w, form_label: labels.get(w.form_id) }));
   const cards = hooks.map((w) => `<article class="card wh-card">
 <div class="head"><h2><a href="/webhooks/${h(w.webhook_id)}">${h(w.name)}</a></h2><span class="pill ${h(w.status)}">${h(w.status)}</span></div>
 <p class="wh-url">${h(w.url)}</p>
