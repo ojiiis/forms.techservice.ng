@@ -10,8 +10,10 @@ export function page(req, active, title, body, script) {
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
 <title>${title} | TechService Form</title><link rel="icon" href="/assets/images/favicon.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-<link rel="stylesheet" href="https://techservice.ng/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/styles.css">
-<link rel="stylesheet" href="/assets/css/app.css"><link rel="stylesheet" href="/assets/css/theme.css"></head><body>${header}<main id="main-content"><div class="dashboard-wrapper">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/theme.css"><link rel="stylesheet" href="/assets/css/styles.css">
+<link rel="stylesheet" href="/assets/css/app.css"></head><body>${header}<main id="main-content"><div class="dashboard-wrapper">
 <nav id="app-navbar"><ul>${nav}</ul></nav><section class="app">${body}</section></div></main>
 <script src="/assets/js/main.js"></script>${script ? `<script src="/assets/js/${script}"></script>` : ""}</body></html>`;
 }

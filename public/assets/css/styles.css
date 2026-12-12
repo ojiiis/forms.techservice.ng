@@ -1,695 +1,766 @@
-/* ================================================= */
-/* 1. DASHBOARD OVERRIDES & LAYOUT WRAPPER           */
-/* ================================================= */
+/* ============================================================
+   TechService Form — App / Dashboard styles
+   Builds on theme.css design tokens
+   ============================================================ */
 
-/* Override the body background for a subtle app feel */
 body {
-    background-color: #f4f7f9; 
+  background-color: var(--bg, #f1f5f9);
 }
 
-/* Dashboard wrapper to contain and center the content */
-.dashboard-wrapper {
-    max-width: 1400px; /* Slightly wider than the main site content */
-    margin: 0 auto;
-    padding: 2rem 1.5rem;
+/* ---------- Dashboard header ---------- */
+.dashboard-header-content h1,
+.submissions-header-controls h1,
+.forms-header-controls h1 {
+  font-size: clamp(1.5rem, 3vw, 1.85rem);
+  font-weight: 700;
+  color: var(--text);
+  margin: 0 0 1.25rem;
+  letter-spacing: -0.025em;
 }
 
-/* ================================================= */
-/* 2. APPLICATION NAVIGATION BAR (#app-navbar)       */
-/* ================================================= */
-
-#app-navbar {
-    background-color: #ffffff;
-    border-radius: 8px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-    margin-bottom: 2rem;
-    padding: 0 1rem;
-}
-
-#app-navbar ul {
-    list-style: none;
-    display: flex;
-    padding: 0;
-    margin: 0;
-    flex-wrap: wrap;
-}
-
-#app-navbar li a {
-    display: flex;
-    align-items: center;
-    padding: 1rem 1.2rem;
-    color: var(--secondary-color);
-    font-weight: 600;
-    text-decoration: none;
-    transition: all 0.2s;
-    border-bottom: 3px solid transparent; /* Prepare for active state */
-}
-
-#app-navbar li a i {
-    margin-right: 0.5rem;
-}
-
-#app-navbar li a:hover {
-    color: var(--primary-color);
-}
-
-#app-navbar li.active a {
-    color: var(--primary-color);
-    border-bottom-color: var(--primary-color);
-}
-
-/* ================================================= */
-/* 3. DASHBOARD HEADER & GRID STRUCTURE              */
-/* ================================================= */
-
-.dashboard-header-content h1 {
-    font-size: 2rem;
-    font-weight: 700;
-    color: var(--secondary-color);
-    margin-bottom: 1.5rem;
-}
-
+/* ---------- Dashboard grid ---------- */
 .dashboard-grid {
-    display: grid;
-    /* Defines a 4-column layout for desktop */
-    grid-template-columns: repeat(4, 1fr); 
-    gap: 1.5rem; /* Replaced var(--space-md) */
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.15rem;
 }
 
-/* Base Card Style */
 .card {
-    background-color: #ffffff;
-    padding: 1.5rem; /* Replaced var(--space-md) */
-    border-radius: 8px; /* Replaced var(--border-radius-md) */
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+  background: var(--surface);
+  padding: 1.35rem 1.4rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow var(--transition), border-color var(--transition);
 }
 
-/* Stat Cards */
+.card:hover {
+  box-shadow: var(--shadow);
+}
+
+/* Stat cards */
 .stat-card {
-    grid-column: span 1; 
-    border-left: 5px solid var(--primary-color);
+  grid-column: span 1;
+  position: relative;
+  overflow: hidden;
+  border-left: none;
+  padding-top: 1.25rem;
+}
+
+.stat-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--primary), #818cf8);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
 
 .stat-card h3 {
-    font-size: 1rem; 
-    color: #666; /* Replaced var(--color-text-secondary) */
-    margin-bottom: 0.5rem; /* Replaced var(--space-xs) */
-    font-weight: 600;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin: 0 0 0.5rem;
 }
 
 .stat-value {
-    font-size: 2.25rem; /* Increased size for impact */
-    font-weight: 800;
-    color: var(--secondary-color); /* Replaced var(--color-text-dark) */
-    margin-bottom: 0.25rem; 
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--text);
+  margin: 0;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
 }
 
 .stat-trend {
-    font-size: 0.875rem; /* Replaced var(--font-size-sm) */
-    color: #28a745; /* Placeholder for positive trend color */
+  font-size: 0.8rem;
+  color: var(--success);
+  margin-top: 0.35rem;
 }
 
-.stat-trend i {
-    margin-right: 0.25rem;
-}
-
-/* API Key Card */
+/* API key card */
 .api-key-card {
-    grid-column: span 2; /* Takes 2 columns */
+  grid-column: span 2;
+}
+
+.api-key-card h3 {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+  margin: 0 0 0.75rem;
 }
 
 .api-key-box {
-    display: flex;
-    align-items: center;
-    background-color: #f4f7f9; /* Subtle background for the code box */
-    border: 1px solid #ddd;
-    padding: 0.5rem;
-    border-radius: 4px;
-    margin: 1rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  padding: 0.45rem 0.5rem 0.45rem 0.85rem;
+  border-radius: var(--radius);
+  margin: 0.5rem 0;
 }
 
 #apiKeyDisplay {
-    flex-grow: 1;
-    font-family: monospace;
-    font-size: 1.125rem;
-    color: var(--secondary-color);
-    padding-right: 0.75rem;
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .key-warning {
-    font-size: 0.875rem;
-    color: #dc3545; /* Placeholder for error color */
-    margin-top: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--danger);
+  margin: 0.5rem 0 0;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 
-/* Recent Submissions Card */
+/* Recent submissions */
 .recent-submissions-card {
-    grid-column: span 4; /* Takes full width */
+  grid-column: span 4;
 }
 
-/* Table Styling */
-
+.recent-submissions-card h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 0 0 1rem;
+}
 
 .recent-submissions-card table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-top: 1rem;
-    font-size: 1rem;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
 }
 
-.recent-submissions-card th, 
+.recent-submissions-card th,
 .recent-submissions-card td {
-    padding: 0.75rem 0.5rem;
-    text-align: left;
-    border-bottom: 1px solid #eee;
+  padding: 0.85rem 0.65rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
 }
 
 .recent-submissions-card th {
-    font-weight: 700;
-    color: #555;
-    background-color: #fafafa;
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  background: var(--surface-2);
+}
+
+.recent-submissions-card tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.recent-submissions-card tbody tr:hover {
+  background: var(--surface-2);
 }
 
 .view-all-link {
-    display: block;
-    margin-top: 1.5rem;
-    text-align: right;
-    color: var(--primary-color);
-    text-decoration: none;
-    font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 1.15rem;
+  color: var(--primary);
+  font-weight: 600;
+  font-size: 0.9rem;
 }
 
+.view-all-link:hover {
+  color: var(--primary-hover);
+}
 
-/* ================================================= */
-/* 4. MEDIA QUERIES (Responsiveness)                 */
-/* ================================================= */
-
+/* ---------- Responsive dashboard ---------- */
 @media (max-width: 992px) {
-    .dashboard-wrapper {
-        padding: 1rem;
-    }
+  .dashboard-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 
-    #app-navbar ul {
-        justify-content: space-around;
-    }
+  .stat-card,
+  .api-key-card {
+    grid-column: span 1;
+  }
 
-    /* Tablet view: simplify grid to 2 columns */
-    .dashboard-grid {
-        grid-template-columns: repeat(2, 1fr); 
-    }
-
-    .stat-card,
-    .api-key-card {
-        grid-column: span 1; /* Stats and API Key take half width */
-    }
-
-    .recent-submissions-card {
-        grid-column: span 2; /* Table takes full width */
-    }
+  .recent-submissions-card {
+    grid-column: span 2;
+  }
 }
 
 @media (max-width: 576px) {
-    /* Small Mobile view: everything stacks */
-    .dashboard-grid {
-        grid-template-columns: 1fr;
-        gap: 1rem;
-    }
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
+  }
 
-    .stat-card,
-    .api-key-card,
-    .recent-submissions-card {
-        grid-column: span 1;
-    }
+  .stat-card,
+  .api-key-card,
+  .recent-submissions-card {
+    grid-column: span 1;
+  }
 
-    #app-navbar ul {
-        flex-direction: column;
-    }
-
-    #app-navbar li a {
-        justify-content: center;
-        padding: 0.75rem;
-    }
+  .stat-value {
+    font-size: 1.75rem;
+  }
 }
 
-
-/* ======================================= */
-/* 5. SUBMISSIONS LIST PAGE STYLES         */
-/* ======================================= */
+/* ============================================================
+   Submissions list
+   ============================================================ */
 
 .submissions-header-controls {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
 }
 
 .submissions-header-controls h1 {
-    font-size: 2rem;
-    font-weight: 700;
-    color: var(--secondary-color);
+  margin: 0;
 }
 
 .submission-controls {
-    display: flex;
-    gap: 1rem;
-    align-items: center;
-    flex-wrap: wrap; /* Allows controls to wrap on smaller screens */
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
 }
 
 .control-group {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
 }
 
 .control-group label {
-    font-weight: 600;
-    color: #444;
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin: 0;
 }
 
 .control-input {
-    padding: 0.5rem 0.75rem;
-    border: 1px solid #ddd;
-    border-radius: 4px;
-    font-size: 1rem;
-    transition: border-color 0.2s;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  font-size: 0.9rem;
+  min-height: 38px;
+  background: var(--surface);
+  transition: border-color var(--transition), box-shadow var(--transition);
 }
 
 .control-input:focus {
-    border-color: var(--primary-color);
-    outline: none;
+  border-color: var(--primary);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--primary-muted);
 }
 
-/* Specific Search Styling */
 .search-group {
-    position: relative;
-    gap: 0; /* Remove gap between input and button */
+  position: relative;
+  gap: 0;
 }
 
 .search-group .control-input {
-    border-top-right-radius: 0;
-    border-bottom-right-radius: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  border-right: none;
 }
 
 .search-group .btn {
-    border-top-left-radius: 0;
-    border-bottom-left-radius: 0;
-    margin-left: -1px; /* Overlap border */
-    height: 38px; /* Match input height */
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  margin-left: 0;
+  min-height: 38px;
+  height: 38px;
 }
 
-/* Submissions Table */
 .submissions-table-container {
-    /* Uses the .card style for background, border-radius, and shadow */
-    overflow-x: auto; /* Allows horizontal scrolling on small screens */
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: var(--radius-lg);
 }
 
 .submissions-table-container table {
-    width: 100%;
-    min-width: 700px; /* Ensure table doesn't get too narrow */
-    border-collapse: collapse;
+  width: 100%;
+  min-width: 680px;
+  border-collapse: collapse;
 }
 
 .submissions-table-container thead th {
-    background-color: #fafafa;
-    color: #666;
-    font-weight: 700;
-    padding: 0.75rem 0.5rem;
-    border-bottom: 2px solid #eee;
-    text-align: left;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.85rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
 }
 
 .submissions-table-container tbody td {
-    padding: 1rem 0.5rem;
-    border-bottom: 1px solid #eee;
-    vertical-align: middle;
+  padding: 1rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+  font-size: 0.9rem;
 }
 
-/* Unread Rows Highlight */
+.submissions-table-container tbody tr:hover {
+  background: var(--surface-2);
+}
+
 .submission-row.unread {
-    background-color: #fff9f9; /* Light red background */
+  background: #faf5ff;
 }
 
 .submission-row.unread .col-date,
 .submission-row.unread .col-name {
-    font-weight: 700;
-    color: var(--secondary-color);
+  font-weight: 700;
+  color: var(--text);
 }
 
-/* Status Badges */
 .status-badge {
-    display: inline-block;
-    padding: 0.25rem 0.5rem;
-    border-radius: 4px;
-    font-size: 0.75rem;
-    font-weight: 700;
-    text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-full);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
 
 .status-badge.new {
-    background-color: #007bff; /* Primary Blue */
-    color: white;
+  background: var(--primary-soft);
+  color: var(--primary);
 }
 
 .status-badge.reviewed {
-    background-color: #28a745; /* Green */
-    color: white;
+  background: var(--success-soft);
+  color: var(--success);
 }
 
-/* Actions Column */
 .col-actions a {
-    color: var(--primary-color);
-    text-decoration: none;
-    font-weight: 600;
+  color: var(--primary);
+  font-weight: 600;
+  font-size: 0.875rem;
 }
 
 .col-actions a i {
-    margin-right: 0.25rem;
+  margin-right: 0.2rem;
 }
 
-/* Pagination */
 .pagination-controls {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 1rem 0;
-    border-top: 1px solid #eee;
-    margin-top: 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 0 0.25rem;
+  border-top: 1px solid var(--border);
+  margin-top: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
 }
 
 .pagination-controls p {
-    color: #666;
-    font-size: 0.9rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin: 0;
 }
 
 .pagination-buttons {
-    display: flex;
-    gap: 0.5rem;
+  display: flex;
+  gap: 0.4rem;
 }
 
-/* ======================================= */
-/* MEDIA QUERIES FOR SUBMISSIONS           */
-/* ======================================= */
-
 @media (max-width: 992px) {
-    .submissions-header-controls {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 1rem;
-    }
+  .submissions-header-controls {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 
-    .submission-controls {
-        width: 100%;
-        justify-content: space-between;
-    }
-    
-    .search-group {
-        flex-grow: 1; /* Search group takes available space */
-    }
+  .submission-controls {
+    width: 100%;
+  }
 
-    /* Hide less critical columns on smaller screens */
-    .submissions-table-container .col-email {
-        display: none !important; 
-    }
+  .search-group {
+    flex-grow: 1;
+  }
+
+  .submissions-table-container .col-email {
+    display: none !important;
+  }
 }
 
 @media (max-width: 576px) {
-    .submission-controls {
-        flex-direction: column;
-        align-items: stretch;
-    }
-    
-    .control-group:not(.search-group), .export-btn {
-        width: 100%;
-    }
-    
-    .submissions-table-container table {
-        /* Allow horizontal scrolling on very small screens */
-    }
+  .submission-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .control-group:not(.search-group),
+  .export-btn {
+    width: 100%;
+  }
 }
 
-
-
-
-
-/* ======================================= */
-/* 6. MY FORMS PAGE STYLES                 */
-/* ======================================= */
+/* ============================================================
+   My Forms
+   ============================================================ */
 
 .forms-header-controls {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
 }
 
 .forms-header-controls h1 {
-    font-size: 2rem;
-    font-weight: 700;
-    color: var(--secondary-color);
+  margin: 0;
 }
 
 .form-controls {
-    display: flex;
-    gap: 1rem;
-    align-items: center;
-    flex-wrap: wrap; 
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
 }
 
-/* Reusing search group styles from submissions page */
 .form-controls .search-group {
-    display: flex;
-    gap: 0;
+  display: flex;
+  gap: 0;
 }
 
-/* Forms Inventory Grid */
 .forms-inventory-grid {
-    display: grid;
-    /* Two columns for desktop, allowing a clear view of details */
-    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); 
-    gap: 1.5rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 1.15rem;
 }
 
 .form-card {
-    /* Inherits base .card styles: white background, shadow, padding */
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    transition: transform 0.2s;
-    border-left: 5px solid var(--primary-color);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-left: none;
+  position: relative;
+  overflow: hidden;
+  transition: transform var(--transition), box-shadow var(--transition);
+}
+
+.form-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--primary);
+  border-radius: 3px 0 0 3px;
 }
 
 .form-card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.1);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
 }
 
 .form-card.inactive {
-    opacity: 0.7;
-    border-left: 5px solid #6c757d; /* Grey for inactive */
+  opacity: 0.75;
+}
+
+.form-card.inactive::before {
+  background: var(--text-muted);
 }
 
 .form-card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
 }
 
 .form-card-header h3 {
-    font-size: 1.35rem;
-    font-weight: 700;
-    color: var(--secondary-color);
-    margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0;
+  letter-spacing: -0.02em;
 }
 
 .form-status {
-    padding: 0.25rem 0.6rem;
-    border-radius: 12px;
-    font-size: 0.75rem;
-    font-weight: 700;
-    text-transform: uppercase;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-full);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  flex-shrink: 0;
 }
 
 .form-status.active {
-    background-color: #d4edda; /* Light Green */
-    color: #155724; /* Dark Green Text */
+  background: var(--success-soft);
+  color: var(--success);
 }
 
 .form-status.inactive {
-    background-color: #f8d7da; /* Light Red */
-    color: #721c24; /* Dark Red Text */
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 .form-details {
-    margin-bottom: 1.5rem;
-    font-size: 1rem;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
 }
 
 .form-details p {
-    margin: 0.5rem 0;
+  margin: 0.35rem 0;
+  color: var(--text-secondary);
+}
+
+.form-details strong {
+  color: var(--text);
+  font-weight: 600;
 }
 
 .form-details code {
-    background-color: #f4f7f9;
-    padding: 2px 5px;
-    border-radius: 4px;
-    font-size: 0.95rem;
-    color: var(--primary-color);
+  background: var(--primary-soft);
+  border-color: transparent;
+  color: var(--primary);
+  font-size: 0.85rem;
 }
 
 .form-actions {
-    display: flex;
-    gap: 0.75rem;
-    padding-top: 1rem;
-    border-top: 1px dashed #eee;
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
 }
 
 .form-actions .btn-sm {
-    padding: 0.5rem 1rem;
-    font-size: 0.9rem;
+  padding: 0.4rem 0.85rem;
+  font-size: 0.825rem;
 }
-
-/* ======================================= */
-/* MEDIA QUERIES FOR FORMS PAGE            */
-/* ======================================= */
 
 @media (max-width: 768px) {
-    .forms-inventory-grid {
-        /* Single column layout on smaller screens */
-        grid-template-columns: 1fr;
-    }
-    
-    .form-controls {
-        flex-direction: column;
-        align-items: stretch;
-    }
-    
-    .form-controls .search-group {
-        width: 100%;
-    }
-    
-    .create-form-btn {
-        width: 100%;
-    }
-    
-    .form-actions {
-        flex-direction: column;
-    }
+  .forms-inventory-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .form-controls {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .form-controls .search-group {
+    width: 100%;
+  }
+
+  .create-form-btn {
+    width: 100%;
+  }
+
+  .form-actions {
+    flex-direction: column;
+  }
+
+  .form-actions .btn {
+    width: 100%;
+  }
 }
 
-
-
-/* ======================================= */
-/* 7. CREATE NEW FORM PAGE STYLES          */
-/* ======================================= */
+/* ============================================================
+   Create / Edit form
+   ============================================================ */
 
 .form-creation-header {
-    margin-bottom: 2rem;
+  margin-bottom: 1.5rem;
 }
 
 .form-creation-header .subtitle-text {
-    font-size: 1.1rem;
-    color: #666;
-    margin-top: 0.5rem;
+  font-size: 1rem;
+  color: var(--text-muted);
+  margin-top: 0.35rem;
 }
 
 .creation-grid {
-    display: grid;
-    /* Main setup form is 3/5, instructions are 2/5 */
-    grid-template-columns: 3fr 2fr; 
-    gap: 2rem;
-    align-items: flex-start; /* Keeps items at the top */
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 1.5rem;
+  align-items: start;
 }
 
-/* Card Styling for Form and Instructions */
-.setup-card, .instructions-card {
-    /* Inherit base .card styles */
-    padding: 1.5rem;
+.setup-card,
+.instructions-card {
+  padding: 1.5rem;
 }
 
-.setup-card h2, .instructions-card h2 {
-    font-size: 1.5rem;
-    color: var(--primary-color);
-    border-bottom: 2px solid #eee;
-    padding-bottom: 0.5rem;
-    margin-bottom: 1.5rem;
+.setup-card h2,
+.instructions-card h2 {
+  font-size: 1.2rem;
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.65rem;
+  margin-bottom: 1.25rem;
 }
 
-/* Form Group overrides for the Setup Card */
 #new-form-setup .form-group {
-    /* Overrides the contact form's 50% width rule */
-    width: 100% !important; 
-    margin: 0 0 1.5rem 0 !important;
+  width: 100% !important;
+  margin: 0 0 1.15rem 0 !important;
 }
 
 #new-form-setup label {
-    font-weight: 700;
-    color: var(--secondary-color);
+  font-weight: 600;
+  color: var(--text);
 }
 
 .hint-text {
-    display: block;
-    margin-top: 0.25rem;
-    font-size: 0.85rem;
-    color: #999;
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
 }
 
 .create-endpoint-btn {
-    width: 100%;
-    margin-top: 1rem;
-    justify-content: center;
+  width: 100%;
+  margin-top: 0.75rem;
+  justify-content: center;
 }
 
-
-/* Instructions Card Styling */
 .instructions-card {
-    background-color: #f8faff; /* Lighter background for code emphasis */
-    border: 1px dashed var(--primary-color);
+  background: var(--primary-soft);
+  border: 1px solid #c7d2fe;
+  box-shadow: none;
+}
+
+.instructions-card h2 {
+  color: var(--primary);
+  border-bottom-color: #c7d2fe;
 }
 
 .code-example {
-    background-color: #f0f4f7;
-    padding: 1rem;
-    border-radius: 6px;
-    margin: 1rem 0;
-    border: 1px solid #ddd;
+  background: var(--surface);
+  padding: 1rem;
+  border-radius: var(--radius);
+  margin: 0.85rem 0;
+  border: 1px solid var(--border);
 }
 
 .code-example p {
-    font-weight: 600;
-    font-size: 0.95rem;
-    color: var(--secondary-color);
-    margin-bottom: 0.5rem;
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--text);
+  margin-bottom: 0.4rem;
 }
 
-.endpoint-code, .code-example pre code {
-    display: block;
-    font-family: monospace;
-    font-size: 0.9rem;
-    word-break: break-all;
-    line-height: 1.4;
-    color: #c0392b; /* Error/Endpoint color for distinction */
+.endpoint-code,
+.code-example pre code {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  word-break: break-all;
+  line-height: 1.45;
+  color: #be185d;
 }
 
 .placeholder-id {
-    font-weight: 700;
-    color: var(--primary-color);
+  font-weight: 700;
+  color: var(--primary);
 }
 
 .docs-link-promo {
-    margin-top: 1.5rem;
-    font-weight: 600;
-    font-size: 1rem;
+  margin-top: 1.15rem;
+  font-weight: 600;
+  font-size: 0.95rem;
 }
 
-/* ======================================= */
-/* MEDIA QUERIES FOR FORM CREATION         */
-/* ======================================= */
+@media (max-width: 900px) {
+  .creation-grid {
+    grid-template-columns: 1fr;
+  }
+}
 
-@media (max-width: 992px) {
-    .creation-grid {
-        /* Stack columns vertically on smaller screens */
-        grid-template-columns: 1fr;
-    }
+/* ============================================================
+   Settings & misc
+   ============================================================ */
+
+.settings-section {
+  max-width: 640px;
+}
+
+.settings-section .card + .card {
+  margin-top: 1rem;
+}
+
+.settings-section h2 {
+  font-size: 1.1rem;
+  margin-bottom: 1rem;
+}
+
+.form-group {
+  margin-bottom: 1.15rem;
+}
+
+.form-group label {
+  margin-bottom: 0.35rem;
+}
+
+.form-actions-bar {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-top: 1.25rem;
+}
+
+/* Empty states */
+.empty-state {
+  text-align: center;
+  padding: 2.5rem 1.5rem;
+  color: var(--text-muted);
+}
+
+.empty-state i {
+  font-size: 2.5rem;
+  opacity: 0.4;
+  margin-bottom: 0.75rem;
+  color: var(--primary);
+}
+
+.empty-state p {
+  margin: 0.35rem 0 1rem;
+}
+
+/* Footer placeholder */
+#site-footer {
+  min-height: 0;
+  padding: 0;
+}
+
+/* Landing page extras that may live in styles */
+.faq-list details {
+  padding: 1rem 1.15rem;
+  margin-bottom: 0.65rem;
+}
+
+.faq-list summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.faq-list p {
+  margin: 0.65rem 0 0;
+  color: var(--text-secondary);
 }
