@@ -189,4 +189,4 @@ function escapeMail(str) {
     .replace(/"/g, "&quot;");
 }
 
-sendMail({to:"official.ojingirisamuel@gmail.com",subject:"Testing email connection",text:"Hello world",html:"<p>Hello world</p>"})
+//sendMail({to:"official.ojingirisamuel@gmail.com",subject:"Testing email connection",text:"Hello world",html:"<p>Hello world</p>"})
