@@ -300,7 +300,11 @@ async function processDelivery(id) {
 async function recordResult(w, d, r) {
   const attempts = d.attempts + 1;
   const t = now();
-  const success = r.status >= 200 && r.status < 300;
+  // Google Apps Script web apps run the script, then answer POST with a 302 to the output.
+  // The work is already done, so a redirect from script.google.com counts as delivered.
+  let appsScript = false;
+  try { appsScript = new URL(w.url).hostname === "script.google.com" && [302, 303].includes(r.status); } catch { /* ignore */ }
+  const success = (r.status >= 200 && r.status < 300) || appsScript;
   const gone = r.status === 410;
   const error = success ? null : (r.error || `Endpoint responded with HTTP ${r.status}`).slice(0, 500);
 
