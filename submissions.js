@@ -1,5 +1,5 @@
-import fs from "fs";
 import { query, formatDate, escapeHtml as h } from "./func.js";
+import { page as layout } from "./layout.js";
 
 const PER_PAGE = 50;
 
@@ -31,23 +31,9 @@ function filter(owner, formId, q, ids = []) {
   return { sql, args };
 }
 
-function page(req, body) {
-  const header = fs.readFileSync("web/header.html", "utf8")
-    .replace("<var>user</var>", () => h(req.user.fullname));
-  const nav = [["/dashboard", "Overview"], ["/submissions", "Submissions"], ["/forms", "My Forms"], ["/settings", "Settings"]]
-    .map(([u, t]) => `<li${u === "/submissions" ? ' class="active"' : ""}><a href="${u}">${t}</a></li>`)
-    .join("");
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
-<title>Submissions | TechService Form</title><link rel="icon" href="/assets/images/favicon.png">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-<link rel="stylesheet" href="https://techservice.ng/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/styles.css">
-<style>.bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;align-items:center}.scroll{overflow-x:auto}
-.scroll td{max-width:320px;overflow-wrap:anywhere;white-space:pre-wrap}tr.unread td{font-weight:700}#submissions-list-page{min-width:0}</style>
-</head><body>${header}<main id="main-content"><div class="dashboard-wrapper"><nav id="app-navbar"><ul>${nav}</ul></nav>
-<section id="submissions-list-page">${body}</section></div></main>
-<script src="/assets/js/main.js"></script><script src="/assets/js/submissions.js"></script></body></html>`;
-}
+const style = `<style>.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.scroll{overflow-x:auto}
+.scroll td{max-width:320px;overflow-wrap:anywhere;white-space:pre-wrap}tr.unread td{font-weight:700}</style>`;
+const page = (req, body) => layout(req, "/submissions", "Submissions", style + body, "submissions.js");
 
 async function list(req, res) {
   const owner = req.user.public_key;

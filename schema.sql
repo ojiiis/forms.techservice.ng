@@ -60,3 +60,11 @@ CREATE TABLE IF NOT EXISTS `form_submission` (
 --   ADD COLUMN `reset_token` varchar(128) DEFAULT NULL AFTER `email_notifications`,
 --   ADD COLUMN `reset_token_expires` bigint DEFAULT NULL AFTER `reset_token`,
 --   ADD KEY `idx_users_reset_token` (`reset_token`);
+
+CREATE TABLE IF NOT EXISTS `sessions` (
+  `token_hash` char(64) NOT NULL,
+  `uid` varchar(64) NOT NULL,
+  `expires` bigint NOT NULL,
+  PRIMARY KEY (`token_hash`),
+  KEY `idx_sessions_uid` (`uid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

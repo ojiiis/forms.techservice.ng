@@ -20,6 +20,8 @@ import {
   isMailConfigured,
 } from "./mail.js";
 import { registerSubmissions } from "./submissions.js";
+import { registerPages } from "./pages.js";
+import { initSessions, createSession, sessionUid, endSession, endAllSessions } from "./sessions.js";
 
 // Load .env when present (Node 20+)
 try {
@@ -148,7 +150,7 @@ async function getPublicKey(uid) {
 /** Auth middleware: attaches req.user or redirects / fails */
 async function requireAuth(req, res, next) {
   try {
-    const uid = getCookie(req, "uid");
+    const uid = await sessionUid(req);
     const user = await getUserByUid(uid);
     if (!user) {
       if (req.path.startsWith("/api/") || req.method !== "GET") {
@@ -265,14 +267,13 @@ app.get("/", (_req, res) => {
   sendHtml(res, ojs.get("web/index.html"));
 });
 
-app.get("/auth", (req, res) => {
-  const uid = getCookie(req, "uid");
-  if (uid) return res.redirect("/dashboard");
+app.get("/auth", async (req, res) => {
+  if (await getUserByUid(await sessionUid(req))) return res.redirect("/dashboard");
   sendHtml(res, ojs.get("web/auth.html"));
 });
 
-app.get("/logout", (req, res) => {
-  res.setHeader("Set-Cookie", buildSessionCookie("uid", "", { clear: true }));
+app.get("/logout", async (req, res) => {
+  await endSession(req, res);
   res.redirect("/");
 });
 
@@ -491,7 +492,7 @@ app.post("/signin", authLimiter, async (req, res, next) => {
       }
     }
 
-    res.setHeader("Set-Cookie", buildSessionCookie("uid", user.uid));
+    await createSession(res, user.uid);
     ok(res, { message: "Login successful", redirect: "/dashboard" });
   } catch (err) {
     next(err);
@@ -541,7 +542,7 @@ app.post("/signup", authLimiter, async (req, res, next) => {
     // Fire-and-forget welcome email
     sendWelcomeEmail({ email, fullname }).catch(() => {});
 
-    res.setHeader("Set-Cookie", buildSessionCookie("uid", uid));
+    await createSession(res, uid);
     ok(res, { message: "Signup successful", redirect: "/dashboard" });
   } catch (err) {
     next(err);
@@ -636,7 +637,8 @@ app.post("/reset-password", authLimiter, async (req, res, next) => {
     );
 
     // Log them in
-    res.setHeader("Set-Cookie", buildSessionCookie("uid", rows[0].uid));
+    await endAllSessions(rows[0].uid);
+    await createSession(res, rows[0].uid);
     ok(res, {
       message: "Password updated successfully",
       redirect: "/dashboard",
@@ -647,96 +649,9 @@ app.post("/reset-password", authLimiter, async (req, res, next) => {
 });
 
 // ── Protected dashboard routes ─────────────────────────────────────
-app.get("/dashboard", requireAuth, async (req, res, next) => {
-  try {
-    const pubKey = req.user.public_key;
-    const [statsRows, recent] = await Promise.all([
-      query(
-        `SELECT
-          (SELECT COUNT(*) FROM form_submission WHERE owner_id = ?) AS submission,
-          (SELECT COUNT(*) FROM forms WHERE status = 'active' AND owner_id = ?) AS active`,
-        [pubKey, pubKey]
-      ),
-      query(
-        "SELECT form_id, data, date FROM form_submission WHERE owner_id = ? ORDER BY id DESC LIMIT 5",
-        [pubKey]
-      ),
-    ]);
-
-    const { submission, active } = statsRows[0] || {
-      submission: 0,
-      active: 0,
-    };
-
-    const forms = recent.map((row) => {
-      let preview = "";
-      try {
-        const data = JSON.parse(row.data);
-        preview = Object.values(data).join(", ").slice(0, 100);
-      } catch {
-        preview = "";
-      }
-      return {
-        form_id: escapeHtml(row.form_id),
-        data: escapeHtml(preview),
-        date: formatDate(row.date),
-      };
-    });
-
-    sendHtml(
-      res,
-      ojs.get("web/dashboard.html", {
-        forms,
-        submission,
-        active,
-        user: escapeHtml(req.user.fullname),
-        key: escapeHtml(req.user.public_key),
-      })
-    );
-  } catch (err) {
-    next(err);
-  }
-});
-
 registerSubmissions(app, requireAuth);
-
-app.get("/forms", requireAuth, async (req, res, next) => {
-  try {
-    const pubKey = req.user.public_key;
-    const forms = await query(
-      "SELECT * FROM forms WHERE owner_id = ? ORDER BY id DESC",
-      [pubKey]
-    );
-
-    const enriched = [];
-    for (const f of forms) {
-      const countRows = await query(
-        "SELECT COUNT(*) AS c FROM form_submission WHERE owner_id = ? AND form_id = ?",
-        [pubKey, f.form_id]
-      );
-      enriched.push({
-        form_id: escapeHtml(f.form_id),
-        form_label: escapeHtml(f.form_label),
-        status: f.status,
-        total_received: countRows[0]?.c ?? 0,
-        last_received: formatDate(f.last_active),
-        share_url: escapeHtml(`${BASE_URL}/f/${f.form_id}`),
-        script_url: escapeHtml(`${BASE_URL}/script`),
-      });
-    }
-
-    sendHtml(
-      res,
-      ojs.get("web/forms.html", {
-        forms: enriched,
-        user: escapeHtml(req.user.fullname),
-      })
-    );
-  } catch (err) {
-    next(err);
-  }
-});
-
+registerPages(app, requireAuth, BASE_URL);
+initSessions().catch((e) => console.error("Run migrate_sessions.sql:", e.message));
 
 // Edit form page
 app.get("/forms/:form_id/edit", requireAuth, async (req, res, next) => {
@@ -1093,6 +1008,10 @@ app.post("/api/settings/password", requireAuth, async (req, res, next) => {
       hash,
       req.user.id,
     ]);
+
+    // Sign out every other device, keep this one signed in
+    await endAllSessions(req.user.uid);
+    await createSession(res, req.user.uid);
 
     ok(res, { message: "Password changed successfully" });
   } catch (err) {
