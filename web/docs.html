@@ -98,6 +98,7 @@
                 <li><a href="#embed-script">Embed your own HTML (<code>tsf</code>)</a></li>
                 <li><a href="#api-submit">POST /api/push_form/:form_id</a></li>
                 <li><a href="#response-shape">Response shape</a></li>
+                <li><a href="#webhooks">Webhooks</a></li>
                 <li><a href="#dashboard">Dashboard &amp; auth</a></li>
                 <li><a href="#security">Security notes</a></li>
             </ul>
@@ -219,6 +220,82 @@
   "status": false,
   "data": { "message": "Human-readable error" }
 }</code></pre>
+        </section>
+
+        <section id="webhooks">
+            <h2>Webhooks</h2>
+            <p>Webhooks send each new submission to another platform the moment it arrives, so you can trigger automations in Zapier, Make, n8n, Slack, your CRM, or your own server. Create one under <a href="/webhooks">Webhooks</a> in the dashboard, choose one form or all forms, and paste your endpoint URL.</p>
+            <h3>The request</h3>
+            <p>We send an HTTP <code>POST</code> with a JSON body when a submission is received:</p>
+            <pre><code>{
+  "id": "evt_5f2c0a9e7b1d4c3a8e6f1b2d9c0a7e45",
+  "type": "submission.created",
+  "created_at": "2026-12-12T10:15:30.000Z",
+  "data": {
+    "form": { "id": "dj84Xsud0", "name": "Contact form" },
+    "submission": {
+      "id": 1042,
+      "received_at": "2026-12-12T10:15:30.000Z",
+      "fields": { "name": "Ada Lovelace", "email": "ada@example.com" }
+    }
+  }
+}</code></pre>
+            <table>
+                <thead><tr><th>Header</th><th>Meaning</th></tr></thead>
+                <tbody>
+                    <tr><td><code>X-TSF-Event</code></td><td>Event type, e.g. <code>submission.created</code> (or <code>webhook.test</code> for test sends)</td></tr>
+                    <tr><td><code>X-TSF-Delivery</code></td><td>Unique ID of this delivery</td></tr>
+                    <tr><td><code>X-TSF-Timestamp</code></td><td>Unix time (seconds) when the request was signed</td></tr>
+                    <tr><td><code>X-TSF-Signature</code></td><td><code>v1=</code> followed by an HMAC-SHA256 hex digest</td></tr>
+                </tbody>
+            </table>
+            <h3>Verify the signature</h3>
+            <p>Compute an HMAC-SHA256 of <code>timestamp + "." + raw request body</code> using your webhook's signing secret (shown on its page), and compare it to the header in constant time. Use the raw body, not re-serialised JSON. Reject requests whose timestamp is more than 5 minutes old to block replays.</p>
+            <pre><code>// Node.js (Express)
+import crypto from "crypto";
+
+app.post("/hooks/forms", express.raw({ type: "application/json" }), (req, res) =&gt; {
+  const ts = req.get("X-TSF-Timestamp");
+  const sig = req.get("X-TSF-Signature") || "";
+  const body = req.body.toString("utf8");
+  const expected = "v1=" + crypto.createHmac("sha256", process.env.TSF_WEBHOOK_SECRET)
+    .update(ts + "." + body).digest("hex");
+
+  const fresh = Math.abs(Date.now() / 1000 - Number(ts)) &lt; 300;
+  const valid = sig.length === expected.length &amp;&amp;
+    crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
+  if (!fresh || !valid) return res.sendStatus(400);
+
+  const event = JSON.parse(body);
+  // ... do something with event.data.submission.fields
+  res.sendStatus(200);
+});</code></pre>
+            <pre><code># Python (Flask)
+import hmac, hashlib, time, os
+from flask import Flask, request, abort
+
+@app.post("/hooks/forms")
+def forms_hook():
+    ts = request.headers.get("X-TSF-Timestamp", "")
+    sig = request.headers.get("X-TSF-Signature", "")
+    body = request.get_data()  # raw bytes
+    expected = "v1=" + hmac.new(os.environ["TSF_WEBHOOK_SECRET"].encode(),
+                                ts.encode() + b"." + body, hashlib.sha256).hexdigest()
+    if abs(time.time() - int(ts or 0)) &gt; 300 or not hmac.compare_digest(sig, expected):
+        abort(400)
+    return "", 200</code></pre>
+            <h3>Responding, retries &amp; failures</h3>
+            <ul>
+                <li>Reply with any <code>2xx</code> status within 10 seconds to acknowledge. Do slow work after responding.</li>
+                <li>Any other response, a timeout, or a connection error is retried up to 6 attempts in total, after roughly 30 seconds, 2 minutes, 10 minutes, 1 hour and 6 hours. A <code>Retry-After</code> header is honoured.</li>
+                <li>Delivery is <strong>at least once</strong>. Use the event <code>id</code> to ignore duplicates. It stays the same across retries and resends.</li>
+                <li>Redirects are not followed. Endpoints must be public <code>https://</code> addresses.</li>
+                <li>Responding <code>410 Gone</code> disables the webhook immediately. After 10 consecutive deliveries that fail every retry it is disabled automatically and you are emailed. Fix the endpoint and enable it again from the dashboard.</li>
+                <li>Each webhook page has a delivery log (kept 30 days) with the payload and response, a <strong>Send test</strong> button, and <strong>Resend</strong> for any delivery. You can also add custom headers such as an API key, and rotate the signing secret at any time.</li>
+            </ul>
+            <div class="callout">
+                Going the other way? Any platform can already trigger a submission here by sending a <code>POST</code> to <a href="#api-submit"><code>/api/push_form/:form_id</code></a>.
+            </div>
         </section>
 
         <section id="dashboard">

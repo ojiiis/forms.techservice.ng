@@ -22,6 +22,15 @@ import {
 import { registerSubmissions } from "./submissions.js";
 import { registerPages } from "./pages.js";
 import { initSessions, createSession, sessionUid, endSession, endAllSessions } from "./sessions.js";
+import {
+  registerWebhooks,
+  initWebhooks,
+  startWebhookWorker,
+  stopWebhookWorker,
+  queueSubmissionWebhooks,
+  deleteFormWebhooks,
+} from "./webhooks.js";
+import fs from "fs";
 
 // Load .env when present (Node 20+)
 try {
@@ -651,6 +660,10 @@ app.post("/reset-password", authLimiter, async (req, res, next) => {
 // ── Protected dashboard routes ─────────────────────────────────────
 registerSubmissions(app, requireAuth);
 registerPages(app, requireAuth, BASE_URL);
+registerWebhooks(app, requireAuth);
+initWebhooks(fs.readFileSync("migrate_webhooks.sql", "utf8"))
+  .then(startWebhookWorker)
+  .catch((e) => console.error("Run migrate_webhooks.sql:", e.message));
 initSessions().catch((e) => console.error("Run migrate_sessions.sql:", e.message));
 
 // Edit form page
@@ -800,6 +813,7 @@ app.post("/api/forms/:form_id/delete", requireAuth, async (req, res, next) => {
     );
     if (!owned.length) return fail(res, "Form not found", 404);
 
+    await deleteFormWebhooks(pubKey, formId);
     await query(
       "DELETE FROM form_submission WHERE form_id = ? AND owner_id = ?",
       [formId, pubKey]
@@ -1069,7 +1083,7 @@ app.post(
       const form = forms[0];
       const now = Math.floor(Date.now() / 1000);
 
-      await Promise.all([
+      const [inserted] = await Promise.all([
         query(
           "INSERT INTO form_submission (form_id, owner_id, data, date, `view`) VALUES (?,?,?,?,0)",
           [formId, form.owner_id, JSON.stringify(data), String(now)]
@@ -1079,6 +1093,18 @@ app.post(
           formId,
         ]),
       ]);
+
+      // Webhooks: queue durably (retried by the worker). Must never fail the submission.
+      try {
+        await queueSubmissionWebhooks({
+          form,
+          submissionId: inserted.insertId,
+          data,
+          receivedAt: now,
+        });
+      } catch (e) {
+        console.error("[webhooks] queue failed:", e.message);
+      }
 
       // Email notification (async, non-blocking)
       notifyOwnerOfSubmission(form, data).catch((e) =>
@@ -1248,6 +1274,7 @@ async function shutdown(signal) {
   console.log(`${signal} received, shutting down…`);
   server.close(async () => {
     try {
+      await stopWebhookWorker();
       await closePool();
     } catch (e) {
       console.error(e);

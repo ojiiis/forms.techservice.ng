@@ -28,6 +28,7 @@ Full guide: https://forms.techservice.ng/docs
 - Shared embed script at `/script`; identify forms with `tsf="FORM_ID"`
 - Store submissions and review them in the UI
 - Optional email notifications on new submissions
+- Signed outbound webhooks with retries, delivery logs and a test button
 - Forgot-password flow and profile settings
 
 ## Requirements
@@ -59,6 +60,29 @@ npm start
 | `MAIL_FROM` | `TechService Form <noreply@forms.techservice.ng>` |
 
 `GET /health` includes `"mail": true|false` so you can confirm SMTP is loaded.
+
+## Webhooks
+
+Webhooks POST each new submission to any HTTPS endpoint (Zapier, Make, n8n, Slack, your own API).
+Manage them in the dashboard under **Webhooks**; the public guide is at `/docs#webhooks`.
+
+```bash
+mysql -u root -p doksummz_form < migrate_webhooks.sql   # existing databases (also auto-applied on boot)
+```
+
+- Durable queue in `webhook_deliveries`; a worker inside the Node process sends and retries (6 attempts, exponential backoff).
+- Signed with HMAC-SHA256 (`X-TSF-Signature: v1=…` over `timestamp.body`), per-webhook secret, rotatable.
+- SSRF-safe: https only, private/loopback/link-local/metadata addresses blocked at connect time, redirects not followed.
+- Auto-disabled after repeated failures (owner emailed); 410 Gone disables immediately.
+- If you run several Node processes, they can all run the worker (deliveries are claimed atomically). Set `WEBHOOK_WORKER=false` on any process that should not send.
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `WEBHOOK_TIMEOUT_MS` | `10000` | Per-attempt timeout |
+| `WEBHOOK_MAX_FAILURES` | `10` | Consecutive exhausted deliveries before auto-disable |
+| `WEBHOOK_WORKER` | `true` | `false` disables the delivery worker in this process |
+| `WEBHOOK_ALLOW_HTTP` | `false` | Development only: allow `http://` endpoints |
+| `WEBHOOK_ALLOW_PRIVATE` | `false` | Development only: allow localhost/private endpoints |
 
 ## Public pages
 

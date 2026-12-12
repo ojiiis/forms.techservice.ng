@@ -1,7 +1,7 @@
 import fs from "fs";
 import { escapeHtml as h } from "./func.js";
 
-const NAV = [["/dashboard", "Overview", "home"], ["/submissions", "Submissions", "list-alt"], ["/forms", "My Forms", "file-code"], ["/settings", "Settings", "cogs"]];
+const NAV = [["/dashboard", "Overview", "home"], ["/submissions", "Submissions", "list-alt"], ["/forms", "My Forms", "file-code"], ["/webhooks", "Webhooks", "bolt"], ["/settings", "Settings", "cogs"]];
 
 export function page(req, active, title, body, script) {
   const header = fs.readFileSync("web/header.html", "utf8").replace("<var>user</var>", () => h(req.user.fullname));
