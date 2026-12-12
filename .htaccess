@@ -4,6 +4,27 @@ PassengerBaseURI "/"
 PassengerNodejs "/home/doksummz/nodevenv/forms.techservice.ng/24/bin/node"
 PassengerAppType node
 PassengerStartupFile index.js
+<IfModule mod_rewrite.c>
+Options +SymLinksIfOwnerMatch
+RewriteEngine On
+RewriteOptions AllowNoSlash
+RewriteCond %{DOCUMENT_ROOT} "^(?:/home(?:/doksummz)?)?/?$"
+RewriteRule ^ - [F]
+</IfModule>
+<IfModule LiteSpeed>
+SetEnvIf Request_URI ^ CL_SELECTOR_DIR_RULES
+Deny from env=!CL_SELECTOR_DIR_RULES
+</IfModule>
+ErrorDocument 400 "Bad Request"
+ErrorDocument 401 "Authorization required"
+ErrorDocument 403 "Forbidden"
+ErrorDocument 405 "Method Not Allowed"
+ErrorDocument 406 "Not Acceptable"
+ErrorDocument 410 "Gone"
+ErrorDocument 413 "Request Entity Too Large"
+ErrorDocument 416 "Requested Range Not Satisfiable"
+ErrorDocument 500 "Internal Server Error"
+ErrorDocument 503 "Service Unavailable"
 # DO NOT REMOVE. CLOUDLINUX PASSENGER CONFIGURATION END
 RewriteOptions inherit
 RewriteEngine on
