@@ -60,8 +60,8 @@ async function list(req, res) {
     const preview = Object.entries(parse(r.data)).slice(0, 3)
       .map(([k, v]) => `${k}: ${v}`).join("\n");
     return `<tr class="${r.view ? "" : "unread"}"><td><input type="checkbox" class="pick" value="${r.id}" aria-label="Select entry"></td>
-<td>${h(r.form_label || "Deleted form")}</td><td>${h(formatDate(r.date))}</td><td>${h(preview.slice(0, 200))}</td>
-<td>${r.view ? "Read" : "New"}</td><td><a href="/submissions/view/${r.id}">View</a>
+<td data-label="Form">${h(r.form_label || "Deleted form")}</td><td data-label="Received">${h(formatDate(r.date))}</td><td data-label="Entry">${h(preview.slice(0, 200))}</td>
+<td data-label="Status">${r.view ? "Read" : "New"}</td><td><a href="/submissions/view/${r.id}">View</a>
 <button class="btn btn-secondary btn-sm" data-delete="${r.id}">Delete</button></td></tr>`;
   }).join("") || `<tr><td colspan="6">No submissions found.</td></tr>`;
 
@@ -75,7 +75,7 @@ async function list(req, res) {
 <button class="btn btn-secondary btn-sm bulk" data-action="unread" disabled>Mark unread</button>
 <button class="btn btn-secondary btn-sm bulk" data-action="delete" disabled>Delete selected</button>
 <span id="picked" aria-live="polite"></span></div>
-<div class="submissions-table-container card scroll"><table><thead><tr><th><input type="checkbox" id="select-all" aria-label="Select all"></th>
+<div class="submissions-table-container card scroll"><table class="stack"><thead><tr><th><input type="checkbox" id="select-all" aria-label="Select all"></th>
 <th>Form</th><th>Received</th><th>Entry</th><th>Status</th><th>Actions</th></tr></thead><tbody>${body}</tbody></table></div>
 <div class="bar">${p > 1 ? `<a href="?${qs({ page: p - 1 })}">Previous</a>` : ""}<span>Page ${p} of ${pages}</span>
 ${p < pages ? `<a href="?${qs({ page: p + 1 })}">Next</a>` : ""}</div>`));
