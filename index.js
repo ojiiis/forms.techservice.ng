@@ -31,6 +31,7 @@ import {
   deleteFormWebhooks,
 } from "./webhooks.js";
 import fs from "fs";
+import { createTrafficLogger } from "./traffic-logger.mjs";
 
 // Load .env when present (Node 20+)
 try {
@@ -84,6 +85,14 @@ app.use(
 app.use(express.json({ limit: MAX_BODY }));
 app.use(express.urlencoded({ extended: false, limit: MAX_BODY }));
 app.use(express.static("public", { maxAge: "1d", etag: true }));
+
+const traffic = createTrafficLogger({
+  query,
+  product: "forms",
+  extraSkipPrefixes: ["/script", "/api/"],
+});
+app.use(traffic.middleware());
+traffic.ensureTable().catch((e) => console.warn("traffic table:", e.message));
 
 // Rate limits
 const authLimiter = rateLimit({
